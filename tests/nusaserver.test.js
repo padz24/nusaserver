@@ -60,15 +60,19 @@ test('NusaServer End-to-End Integration Suite', async (t) => {
     }
     for (const name of [testNodeInstance, testStaticInstance]) {
       const dir = path.join(__dirname, '..', 'instances', name);
-      if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+      if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
     systemMonitorService.stopSystemMonitor();
+    androidService.stopWindowsWakeLock();
     tunnelService.stopAllTunnels();
     pm2Service.disconnectPm2();
     io.close();
+    if (typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
     await new Promise((resolve) => server.close(resolve));
     closeDatabase();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   const client = await createAuthedClient(baseUrl);
@@ -507,7 +511,7 @@ test('NusaServer End-to-End Integration Suite', async (t) => {
     assert.equal(credRes.status, 200);
   });
 
-  await t.test('9. Python PTY terminal session executes commands cleanly', async () => {
+  await t.test('9. Interactive PTY terminal session executes commands cleanly', async () => {
     const terminalService = require('../services/terminalService');
     let output = '';
     let exitCode = null;
@@ -518,6 +522,9 @@ test('NusaServer End-to-End Integration Suite', async (t) => {
         rows: 24,
         onData: (chunk) => {
           output += chunk;
+          if (process.platform === 'win32' && chunk.includes('\x1b[6n')) {
+            pty.write('\x1b[1;1R');
+          }
         },
         onExit: (code) => {
           exitCode = code;
@@ -525,11 +532,18 @@ test('NusaServer End-to-End Integration Suite', async (t) => {
         },
       });
 
-      assert.equal(pty.mode, 'python-pty');
+      if (process.platform === 'win32') {
+        assert.ok(
+          pty.mode === 'windows-conpty' || pty.mode === 'windows-pipe',
+          `Expected Windows terminal mode, got: ${pty.mode}`
+        );
+      } else {
+        assert.equal(pty.mode, 'python-pty');
+      }
       setTimeout(() => {
         pty.resize(90, 30);
         pty.write('echo PTY_MARKER_OK\nexit\n');
-      }, 250);
+      }, process.platform === 'win32' ? 600 : 250);
     });
 
     assert.ok(output.includes('PTY_MARKER_OK'), `Expected PTY_MARKER_OK in terminal output: ${output}`);

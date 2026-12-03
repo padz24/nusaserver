@@ -27,6 +27,8 @@ detect_environment() {
     echo "termux"
   elif [ -f /etc/debian_version ] || grep -qi "debian" /etc/os-release 2>/dev/null; then
     echo "debian"
+  elif [[ "$(uname -s 2>/dev/null || echo '')" =~ ^(MINGW|MSYS|CYGWIN) ]]; then
+    echo "windows"
   else
     echo "linux"
   fi
@@ -82,6 +84,23 @@ install_cloudflared_optional() {
 
   if command -v cloudflared >/dev/null 2>&1; then
     log_ok "cloudflared sudah tersedia: $(command -v cloudflared)"
+    return 0
+  fi
+
+  local kernel_os
+  kernel_os="$(uname -s 2>/dev/null || echo '')"
+  if [[ "$kernel_os" =~ ^(MINGW|MSYS|CYGWIN) ]]; then
+    local win_bin_dir="$PROJECT_DIR/data/bin"
+    mkdir -p "$win_bin_dir"
+    local win_dest="$win_bin_dir/cloudflared.exe"
+    if [ -f "$win_dest" ]; then
+      log_ok "cloudflared.exe sudah tersedia: $win_dest"
+      return 0
+    fi
+    local win_url="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+    log_info "Mengunduh cloudflared.exe ke $win_dest..."
+    curl -fsSL "$win_url" -o "$win_dest"
+    log_ok "cloudflared.exe berhasil dipasang."
     return 0
   fi
 
@@ -147,7 +166,9 @@ main() {
   fi
 
   log_info "Menjalankan setup $APP_NAME di lingkungan: $env_type ($(uname -m))"
-  if [ "$EUID" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
+  if [ "$env_type" = "windows" ]; then
+    log_info "Terdeteksi Windows (Git Bash/MSYS). Untuk installer PowerShell native, Anda juga dapat menjalankan: powershell -ExecutionPolicy Bypass -File setup.ps1"
+  elif [ "${EUID:-1}" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
     install_debian_packages
   else
     log_warn "Bukan user root Debian atau apt-get tidak tersedia; melewati instalasi paket apt."

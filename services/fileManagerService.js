@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { INSTANCES_DIR } = require('../config/env');
+const { isPathInside } = require('../config/platform');
 const { sanitizeInstanceName } = require('../middleware/validateMiddleware');
 
 const MAX_EDITABLE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -8,7 +9,8 @@ const MAX_EDITABLE_BYTES = 2 * 1024 * 1024; // 2 MB
 const TEXT_EXTENSIONS = new Set([
   '.js', '.mjs', '.cjs', '.ts', '.jsx', '.tsx', '.json', '.ejs', '.html', '.htm',
   '.css', '.scss', '.md', '.txt', '.log', '.env', '.yml', '.yaml', '.toml', '.ini',
-  '.conf', '.sh', '.bash', '.py', '.sql', '.xml', '.svg', '.csv', '.gitignore',
+  '.conf', '.sh', '.bash', '.ps1', '.psm1', '.psd1', '.bat', '.cmd', '.py', '.sql',
+  '.xml', '.svg', '.csv', '.gitignore',
 ]);
 
 function isLikelyTextFile(filePath, bufferSample = null) {
@@ -34,10 +36,14 @@ function resolveSandboxedPath(instanceName, relativePath = '') {
     throw new Error(`Direktori instance "${safeName}" tidak ditemukan.`);
   }
   const realRoot = fs.realpathSync(rootDir);
-  const cleanedRel = String(relativePath || '').replace(/^\/+/, '');
+  const rawRel = String(relativePath || '');
+  if (rawRel.includes('\0')) {
+    throw new Error('Akses ditolak: path mengandung karakter tidak valid.');
+  }
+  const cleanedRel = rawRel.replace(/^[/\\]+/, '');
   const candidate = path.resolve(realRoot, cleanedRel);
 
-  if (candidate !== realRoot && !candidate.startsWith(realRoot + path.sep)) {
+  if (!isPathInside(realRoot, candidate)) {
     throw new Error('Akses ditolak: path di luar direktori instance.');
   }
 
@@ -50,7 +56,7 @@ function resolveSandboxedPath(instanceName, relativePath = '') {
   }
   if (fs.existsSync(probe)) {
     const realProbe = fs.realpathSync(probe);
-    if (realProbe !== realRoot && !realProbe.startsWith(realRoot + path.sep)) {
+    if (!isPathInside(realRoot, realProbe)) {
       throw new Error('Akses ditolak: symlink keluar dari direktori instance.');
     }
   }
@@ -200,18 +206,18 @@ function deleteEntry(instanceName, relativePath) {
   if (!fs.existsSync(targetPath)) {
     throw new Error('Item tidak ditemukan.');
   }
-  fs.rmSync(targetPath, { recursive: true, force: true });
+  fs.rmSync(targetPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   return { deletedPath: normalizedRel };
 }
 
 function saveUploadedFile(instanceName, targetDirRel, originalName, tempFilePath) {
   const safeFileName = path.basename(String(originalName || 'uploaded.bin').replace(/[\r\n]/g, '_'));
-  const combinedRel = targetDirRel ? `${targetDirRel.replace(/\/+$/, '')}/${safeFileName}` : safeFileName;
+  const combinedRel = targetDirRel ? `${targetDirRel.replace(/[/\\]+$/, '')}/${safeFileName}` : safeFileName;
   const { targetPath, relativePath } = resolveSandboxedPath(instanceName, combinedRel);
 
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   fs.copyFileSync(tempFilePath, targetPath);
-  fs.unlinkSync(tempFilePath);
+  fs.rmSync(tempFilePath, { force: true, maxRetries: 3, retryDelay: 50 });
   const stat = fs.statSync(targetPath);
   return { path: relativePath, name: safeFileName, size: stat.size };
 }

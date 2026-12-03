@@ -2,6 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const pm2 = require('pm2');
 const { ROOT_DIR, INSTANCES_DIR } = require('../config/env');
+const {
+  IS_WINDOWS,
+  resolvePythonBinary,
+  resolveBashBinary,
+} = require('../config/platform');
 
 const PREFIX = 'nusa-';
 let queue = Promise.resolve();
@@ -55,24 +60,52 @@ function resolveRuntimeCommand(runtime, entryScript, instanceDir) {
       return {
         script: entryScript || 'index.js',
         interpreter: process.execPath,
+        interpreterArgs: null,
         args: [],
       };
     case 'python':
       return {
         script: entryScript || 'app.py',
-        interpreter: 'python3',
+        interpreter: IS_WINDOWS ? resolvePythonBinary() || 'python' : 'python3',
+        interpreterArgs: null,
         args: [],
       };
     case 'bash':
       return {
         script: entryScript || 'start.sh',
-        interpreter: 'bash',
+        interpreter: IS_WINDOWS ? resolveBashBinary() || 'bash' : 'bash',
+        interpreterArgs: null,
         args: [],
       };
+    case 'powershell': {
+      return {
+        script: path.join(ROOT_DIR, 'services', 'shellRunner.js'),
+        interpreter: process.execPath,
+        interpreterArgs: null,
+        args: ['powershell', entryScript || 'start.ps1'],
+      };
+    }
+    case 'cmd': {
+      if (IS_WINDOWS) {
+        return {
+          script: path.join(ROOT_DIR, 'services', 'shellRunner.js'),
+          interpreter: process.execPath,
+          interpreterArgs: null,
+          args: ['cmd', entryScript || 'start.bat'],
+        };
+      }
+      return {
+        script: entryScript || 'start.sh',
+        interpreter: 'bash',
+        interpreterArgs: null,
+        args: [],
+      };
+    }
     case 'static': {
       return {
         script: path.join(ROOT_DIR, 'services', 'staticRunner.js'),
         interpreter: process.execPath,
+        interpreterArgs: null,
         args: [],
       };
     }
@@ -80,6 +113,7 @@ function resolveRuntimeCommand(runtime, entryScript, instanceDir) {
       return {
         script: path.join(instanceDir, entryScript || 'index.js'),
         interpreter: process.execPath,
+        interpreterArgs: null,
         args: [],
       };
   }
@@ -180,8 +214,13 @@ async function startInstance(instance, envMap = {}) {
     output: outLog,
     error: errLog,
     merge_logs: true,
+    windowsHide: true,
     env: envPayload,
   };
+
+  if (resolved.interpreterArgs) {
+    startOptions.interpreter_args = resolved.interpreterArgs;
+  }
 
   if (instance.max_memory_mb && Number(instance.max_memory_mb) >= 32) {
     startOptions.max_memory_restart = `${Number(instance.max_memory_mb)}M`;
@@ -281,6 +320,7 @@ function disconnectPm2() {
 
 module.exports = {
   pm2Name,
+  resolveRuntimeCommand,
   listManagedProcesses,
   describeInstance,
   startInstance,

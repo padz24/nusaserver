@@ -987,7 +987,7 @@ test('Telegram MTProto 2.0, Layer 225 Schema & Bot Integration Suite', async (t)
       await telegramService.stopAllBots().catch(() => {});
       await mock.close();
       const instDir = path.join(__dirname, '..', 'instances', testTplInstance);
-      if (fs.existsSync(instDir)) fs.rmSync(instDir, { recursive: true, force: true });
+      if (fs.existsSync(instDir)) fs.rmSync(instDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
       systemMonitorService.stopSystemMonitor();
       tunnelService.stopAllTunnels();
       pm2Service.disconnectPm2();
@@ -997,7 +997,7 @@ test('Telegram MTProto 2.0, Layer 225 Schema & Bot Integration Suite', async (t)
       }
       await new Promise((resolve) => server.close(resolve));
       closeDatabase();
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
 });

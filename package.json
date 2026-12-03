@@ -1,7 +1,7 @@
 {
   "name": "nusaserver",
   "version": "1.0.0",
-  "description": "NusaServer — Self-Hosted Mini-VPS & Process Manager Panel for Non-Root Android (Termux + proot-distro Debian) with Material Design 3 & Glassmorphism UI",
+  "description": "NusaServer — Self-Hosted Mini-VPS & Process Manager Panel for Non-Root Android (Termux + proot-distro Debian), Linux, and Windows with Material Design 3 & Glassmorphism UI",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -13,6 +13,8 @@
     "mini-vps",
     "proot-distro",
     "termux",
+    "windows",
+    "cross-platform",
     "pm2",
     "glassmorphism",
     "material-design-3"

@@ -1,13 +1,22 @@
 <div class="page-toolbar">
   <div class="toolbar-left">
     <select id="termInstanceSelect" class="select-field select-compact" aria-label="Pilih direktori kerja terminal">
-      <option value="" <%= !targetInstance ? 'selected' : '' %>>Root Workspace (/root/nusaserver)</option>
+      <option value="" <%= !targetInstance ? 'selected' : '' %>>Root Workspace (<%= rootDir %>)</option>
       <% instances.forEach((inst) => { %>
         <option value="<%= inst.name %>" <%= targetInstance === inst.name ? 'selected' : '' %>>
           Instance: <%= inst.name %>
         </option>
       <% }) %>
     </select>
+    <% if (isWindows) { %>
+      <select id="termShellSelect" class="select-field select-compact" aria-label="Pilih shell Windows">
+        <option value="powershell" selected>PowerShell</option>
+        <option value="cmd">Command Prompt (cmd)</option>
+        <% if (hasGitBash) { %>
+          <option value="bash">Git Bash</option>
+        <% } %>
+      </select>
+    <% } %>
   </div>
   <div class="toolbar-right">
     <button type="button" class="btn btn-primary btn-sm" id="termReconnectBtn">

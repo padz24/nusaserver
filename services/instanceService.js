@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const net = require('net');
 const { INSTANCES_DIR } = require('../config/env');
+const { IS_WINDOWS } = require('../config/platform');
 const { getDb, logActivity } = require('../config/database');
 const { sanitizeInstanceName, validatePort } = require('../middleware/validateMiddleware');
 const pm2Service = require('./pm2Service');
@@ -240,6 +241,19 @@ done
 `,
     }),
   },
+  'powershell-service': {
+    label: 'PowerShell Script Service (Windows / pwsh)',
+    runtime: 'powershell',
+    entry_script: 'start.ps1',
+    files: (name) => ({
+      'start.ps1': `Write-Output "[${name}] PowerShell service started at $(Get-Date -Format o)"
+while ($true) {
+  Write-Output "[${name}] Alive at $(Get-Date -Format 'HH:mm:ss')"
+  Start-Sleep -Seconds 20
+}
+`,
+    }),
+  },
 };
 
 function getInstanceDir(name) {
@@ -388,7 +402,12 @@ async function createInstance(payload) {
     if (portUsed) {
       throw new Error(`Port ${port} sudah digunakan oleh instance "${portUsed.name}".`);
     }
-  } else if (templateKey !== 'node-bot' && templateKey !== 'bash-service' && templateKey !== 'telegram-bot-mtproto') {
+  } else if (
+    templateKey !== 'node-bot' &&
+    templateKey !== 'bash-service' &&
+    templateKey !== 'powershell-service' &&
+    templateKey !== 'telegram-bot-mtproto'
+  ) {
     port = await suggestAvailablePort(4000);
   }
 
@@ -408,8 +427,12 @@ async function createInstance(payload) {
       const targetFile = path.join(instanceDir, relFile);
       if (!fs.existsSync(targetFile)) {
         fs.writeFileSync(targetFile, content, 'utf8');
-        if (relFile.endsWith('.sh')) {
-          fs.chmodSync(targetFile, 0o755);
+        if (relFile.endsWith('.sh') && !IS_WINDOWS) {
+          try {
+            fs.chmodSync(targetFile, 0o755);
+          } catch (_) {
+            // ignore chmod issues on non-POSIX filesystems
+          }
         }
       }
     }
@@ -527,7 +550,7 @@ async function deleteInstanceByName(name) {
   await pm2Service.deleteInstanceProcess(safeName).catch(() => {});
   const dir = getInstanceDir(safeName);
   if (fs.existsSync(dir)) {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
   db.prepare('DELETE FROM instances WHERE name = ?').run(safeName);
   logActivity('instance', `Instance dihapus: ${safeName}`);

@@ -8,10 +8,14 @@
   const cpuMaxRaw = metrics.cpu.maxRawPercent || (metrics.cpu.cores * 100);
   const cpuSubText = metrics.cpu.source === 'binary'
     ? `${metrics.cpu.rawPercent ?? 0}% / ${cpuMaxRaw}%`
-    : `Load: ${metrics.cpu.loadAvg.join(' / ')}`;
+    : metrics.cpu.source === 'windows-os'
+      ? `${metrics.environment.arch} · ${metrics.cpu.cores} logical core`
+      : `Load: ${metrics.cpu.loadAvg.join(' / ')}`;
   const cpuSubTitle = metrics.cpu.source === 'binary'
     ? `Total ${metrics.cpu.rawPercent ?? 0}% dari ${cpuMaxRaw}%${metrics.cpu.topProcess ? ` · Puncak: ${metrics.cpu.topProcess.comm} (${metrics.cpu.topProcess.cpu}%)` : ''}`
-    : `Load average: ${metrics.cpu.loadAvg.join(' / ')}`;
+    : metrics.cpu.source === 'windows-os'
+      ? `${metrics.cpu.model} (${metrics.cpu.cores} logical core)`
+      : `Load average: ${metrics.cpu.loadAvg.join(' / ')}`;
 %>
 
 <!-- Primary Bento KPI Telemetry Strip -->
@@ -114,12 +118,12 @@
   <div class="panel bento-card bento-span-5">
     <div class="panel-header">
       <div>
-        <h2 class="panel-title">Host Debian &amp; Android PRoot</h2>
-        <div class="panel-subtitle">Lingkungan userspace non-root</div>
+        <h2 class="panel-title"><%= metrics.environment.isWindows ? 'Host Windows & Lingkungan' : 'Host Debian & Android PRoot' %></h2>
+        <div class="panel-subtitle"><%= metrics.environment.isWindows ? 'Lingkungan native Windows Node.js + PM2' : 'Lingkungan userspace non-root' %></div>
       </div>
-      <span class="status-badge <%= metrics.environment.isProot ? 'status-running' : 'status-warning' %>">
+      <span class="status-badge <%= (metrics.environment.isProot || metrics.environment.isWindows) ? 'status-running' : 'status-warning' %>">
         <span class="status-dot"></span>
-        <%= metrics.environment.isProot ? 'PRoot-Distro' : 'Linux Host' %>
+        <%= metrics.environment.osLabel || (metrics.environment.isProot ? 'PRoot-Distro' : 'Linux Host') %>
       </span>
     </div>
 
@@ -145,8 +149,14 @@
     <div class="panel-body form-stack">
       <div class="wakelock-strip">
         <div class="wakelock-copy">
-          <div class="wakelock-title">Wake-Lock Android</div>
-          <div class="wakelock-desc">Jaga proses PM2 tetap hidup dengan <code class="inline-code">termux-wake-lock</code> saat layar mati.</div>
+          <div class="wakelock-title"><%= metrics.environment.isWindows ? 'Keep-Awake Windows' : 'Wake-Lock Android' %></div>
+          <div class="wakelock-desc">
+            <% if (metrics.environment.isWindows) { %>
+              Jaga sistem Windows tetap aktif selama proses PM2 berjalan dengan <code class="inline-code">SetThreadExecutionState</code>.
+            <% } else { %>
+              Jaga proses PM2 tetap hidup dengan <code class="inline-code">termux-wake-lock</code> saat layar mati.
+            <% } %>
+          </div>
         </div>
         <div class="toolbar-right">
           <button type="button" class="btn btn-tonal btn-sm" id="quickWakeLockBtn">Aktifkan</button>

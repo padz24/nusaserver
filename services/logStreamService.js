@@ -82,7 +82,12 @@ function stopAllLogWatchers() {
   watchers.clear();
 }
 
+function getRecentInstanceLogs(instanceName, maxLines = 150) {
+  return pm2Service.readInstanceLogs(instanceName, maxLines);
+}
+
 module.exports = {
   ensureWatcher,
   stopAllLogWatchers,
+  getRecentInstanceLogs,
 };

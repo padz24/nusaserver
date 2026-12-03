@@ -1,9 +1,11 @@
 const { getUserById } = require('../config/auth');
+const { getHostPlatformInfo } = require('../config/platform');
 
 function attachUserLocals(req, res, next) {
   res.locals.user = null;
   res.locals.currentPath = req.path;
   res.locals.appName = 'NusaServer';
+  res.locals.hostPlatform = getHostPlatformInfo();
 
   if (req.session && req.session.userId) {
     const user = getUserById(req.session.userId);

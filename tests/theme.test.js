@@ -71,7 +71,7 @@ function contrastRatio(rgb1, rgb2) {
 }
 
 test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t) => {
-  const css = fs.readFileSync(CSS_PATH, 'utf8');
+  const css = fs.readFileSync(CSS_PATH, 'utf8').replace(/\r\n/g, '\n');
   const rootBlock = extractBlock(css, ':root {');
   const darkBlock = extractBlock(css, '[data-theme="slate"] {');
   const rootTokens = parseTokens(rootBlock);
@@ -286,9 +286,12 @@ test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t
       tunnelService.stopAllTunnels();
       pm2Service.disconnectPm2();
       io.close();
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      }
       await new Promise((resolve) => server.close(resolve));
       closeDatabase();
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
 });

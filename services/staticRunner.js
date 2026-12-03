@@ -31,9 +31,11 @@ const server = http.createServer((req, res) => {
     return res.end('Bad Request');
   }
 
-  const rel = decodedPath.replace(/^\/+/, '');
+  const rel = decodedPath.replace(/^[/\\]+/, '');
   let target = path.resolve(ROOT, rel);
-  if (target !== ROOT && !target.startsWith(ROOT + path.sep)) {
+  const normRoot = process.platform === 'win32' ? ROOT.toLowerCase() : ROOT;
+  const normTarget = process.platform === 'win32' ? target.toLowerCase() : target;
+  if (normTarget !== normRoot && !normTarget.startsWith(normRoot + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }

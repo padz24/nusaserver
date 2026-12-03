@@ -109,6 +109,8 @@
             <option value="python" <%= instance.runtime === 'python' ? 'selected' : '' %>>Python 3</option>
             <option value="static" <%= instance.runtime === 'static' ? 'selected' : '' %>>Static HTTP</option>
             <option value="bash" <%= instance.runtime === 'bash' ? 'selected' : '' %>>Bash Script</option>
+            <option value="powershell" <%= instance.runtime === 'powershell' ? 'selected' : '' %>>PowerShell (.ps1)</option>
+            <option value="cmd" <%= instance.runtime === 'cmd' ? 'selected' : '' %>>Windows Batch (.bat/.cmd)</option>
           </select>
         </div>
         <div class="form-group">

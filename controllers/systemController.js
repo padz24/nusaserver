@@ -9,7 +9,7 @@ async function showSystemPage(req, res) {
   ]);
 
   res.render('pages/system', {
-    title: 'Sistem, Keamanan & Android',
+    title: androidStatus.isWindows ? 'Sistem, Keamanan & Windows' : 'Sistem, Keamanan & Android',
     pageId: 'system',
     metrics,
     androidStatus,

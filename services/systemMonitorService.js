@@ -1,7 +1,10 @@
 const os = require('os');
 const fs = require('fs');
+const path = require('path');
 const { spawn, execFile } = require('child_process');
 const si = require('systeminformation');
+const { ROOT_DIR } = require('../config/env');
+const { IS_WINDOWS, detectProotEnvironment, getHostPlatformInfo } = require('../config/platform');
 const { getDb } = require('../config/database');
 const pm2Service = require('./pm2Service');
 
@@ -39,6 +42,10 @@ function buildAndroidCleanEnv() {
 }
 
 function resolveCpuTopBinary() {
+  if (IS_WINDOWS) {
+    cachedTopBinary = null;
+    return cachedTopBinary;
+  }
   if (cachedTopBinary !== undefined) return cachedTopBinary;
   for (const candidate of TOP_BINARY_CANDIDATES) {
     try {
@@ -340,6 +347,7 @@ function getCpuDeltaPercent() {
   if (!current) return 0;
   if (!prevCpuTimes) {
     prevCpuTimes = current;
+    if (IS_WINDOWS) return 0;
     const load1m = os.loadavg()[0] || 0;
     const cores = Math.max(1, os.cpus()?.length || 1);
     return Math.min(100, Math.round((load1m / cores) * 1000) / 10);
@@ -350,6 +358,38 @@ function getCpuDeltaPercent() {
   if (totalDiff <= 0) return 0;
   const usage = ((totalDiff - idleDiff) / totalDiff) * 100;
   return Math.max(0, Math.min(100, Math.round(usage * 10) / 10));
+}
+
+async function getWindowsCpuDeltaPercent() {
+  if (!prevCpuTimes) {
+    prevCpuTimes = readCpuTimesFallback();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+  return getCpuDeltaPercent();
+}
+
+function readFastDiskUsage(targetPath = ROOT_DIR) {
+  if (typeof fs.statfsSync !== 'function') return null;
+  try {
+    const stat = fs.statfsSync(targetPath);
+    const blockSize = Number(stat.bsize || stat.frsize || 0);
+    const total = blockSize * Number(stat.blocks || 0);
+    if (!Number.isFinite(total) || total <= 0) return null;
+    const available = blockSize * Number(stat.bavail ?? stat.bfree ?? 0);
+    const free = blockSize * Number(stat.bfree ?? stat.bavail ?? 0);
+    const used = Math.max(0, total - free);
+    const percent = Math.max(0, Math.min(100, Math.round((used / total) * 1000) / 10));
+    const mount = IS_WINDOWS ? path.parse(path.resolve(targetPath)).root || 'C:\\' : '/';
+    return {
+      total,
+      used,
+      available: Math.max(0, available),
+      percent,
+      mount,
+    };
+  } catch (_) {
+    return null;
+  }
 }
 
 function getLocalIpAddresses() {
@@ -367,6 +407,28 @@ function getLocalIpAddresses() {
 
 async function getStaticSystemInfo() {
   if (staticSystemInfo) return staticSystemInfo;
+  const hostInfo = getHostPlatformInfo();
+
+  if (IS_WINDOWS) {
+    const cpus = os.cpus() || [];
+    const osVersion = typeof os.version === 'function' ? os.version() : `${os.type()} ${os.release()}`;
+    staticSystemInfo = {
+      hostname: os.hostname(),
+      distro: `${osVersion} (${os.release()})`,
+      arch: os.arch(),
+      kernel: os.release(),
+      nodeVersion: process.version,
+      cpuModel: cpus[0]?.model?.trim() || 'Windows Processor',
+      cpuCores: cpus.length || 1,
+      isProot: false,
+      isWindows: true,
+      platform: process.platform,
+      osLabel: hostInfo.osLabel,
+      localIps: getLocalIpAddresses(),
+    };
+    return staticSystemInfo;
+  }
+
   let osInfo = {};
   let cpuInfo = {};
   try {
@@ -375,11 +437,7 @@ async function getStaticSystemInfo() {
     // fallback below
   }
 
-  const isProot =
-    process.env.container === 'proot-distro' ||
-    os.release().toLowerCase().includes('proot') ||
-    Boolean(process.env.PROOT_L2S_DIR) ||
-    fs.existsSync('/data/data/com.termux');
+  const isProot = detectProotEnvironment();
 
   staticSystemInfo = {
     hostname: osInfo.hostname || os.hostname(),
@@ -390,6 +448,9 @@ async function getStaticSystemInfo() {
     cpuModel: cpuInfo.manufacturer || cpuInfo.brand || os.cpus()?.[0]?.model || 'ARM64 Processor',
     cpuCores: cpuInfo.cores || os.cpus()?.length || 1,
     isProot,
+    isWindows: false,
+    platform: process.platform,
+    osLabel: hostInfo.osLabel,
     localIps: getLocalIpAddresses(),
   };
   return staticSystemInfo;
@@ -432,61 +493,98 @@ async function collectMetricsSnapshot() {
   let memTotal = os.totalmem();
   let memFree = os.freemem();
   let memUsed = memTotal - memFree;
-  let storage = { total: 0, used: 0, available: 0, percent: 0, mount: '/' };
+  let storage = {
+    total: 0,
+    used: 0,
+    available: 0,
+    percent: 0,
+    mount: IS_WINDOWS ? path.parse(ROOT_DIR).root || 'C:\\' : '/',
+  };
 
-  try {
-    const [binaryCpu, loadData, memData, fsData] = await Promise.all([
-      topBin ? getCpuFromBinary(staticInfo.cpuCores).catch(() => null) : Promise.resolve(null),
-      topBin ? Promise.resolve(null) : si.currentLoad().catch(() => null),
-      si.mem().catch(() => null),
-      si.fsSize().catch(() => []),
-    ]);
-
-    if (binaryCpu && Number.isFinite(binaryCpu.percent)) {
-      cpuPercent = binaryCpu.percent;
-      cpuTelemetry = {
-        source: 'binary',
-        binary: binaryCpu.binary || topBin,
-        rawPercent: binaryCpu.rawPercent,
-        maxRawPercent: binaryCpu.maxRawPercent,
-        processCount: binaryCpu.processCount,
-        activeProcesses: binaryCpu.activeProcesses,
-        topProcess: binaryCpu.topProcess,
-      };
-    } else {
-      const fallbackLoad = loadData || (topBin ? await si.currentLoad().catch(() => null) : null);
-      const deltaCpu = getCpuDeltaPercent();
-      if (fallbackLoad && Number.isFinite(fallbackLoad.currentLoad) && fallbackLoad.currentLoad > 0) {
-        cpuPercent = Math.round(fallbackLoad.currentLoad * 10) / 10;
+  if (IS_WINDOWS) {
+    try {
+      cpuPercent = await getWindowsCpuDeltaPercent();
+      cpuTelemetry.source = 'windows-os';
+      const fastDisk = readFastDiskUsage(ROOT_DIR);
+      if (fastDisk) {
+        storage = fastDisk;
       } else {
-        cpuPercent = deltaCpu;
+        const fsData = await si.fsSize().catch(() => []);
+        if (Array.isArray(fsData) && fsData.length > 0) {
+          const driveRoot = (path.parse(ROOT_DIR).root || 'C:\\').replace(/\\+$/, '').toLowerCase();
+          const rootFs =
+            fsData.find((item) => String(item.mount || '').replace(/\\+$/, '').toLowerCase() === driveRoot) ||
+            fsData.find((item) => item.size > 0) ||
+            fsData[0];
+          if (rootFs && rootFs.size > 0) {
+            storage = {
+              total: rootFs.size,
+              used: rootFs.used,
+              available: rootFs.available || Math.max(0, rootFs.size - rootFs.used),
+              percent: Math.round((rootFs.use || (rootFs.used / rootFs.size) * 100) * 10) / 10,
+              mount: rootFs.mount || storage.mount,
+            };
+          }
+        }
       }
+    } catch (_) {
+      cpuPercent = getCpuDeltaPercent();
     }
+  } else {
+    try {
+      const [binaryCpu, loadData, memData, fsData] = await Promise.all([
+        topBin ? getCpuFromBinary(staticInfo.cpuCores).catch(() => null) : Promise.resolve(null),
+        topBin ? Promise.resolve(null) : si.currentLoad().catch(() => null),
+        si.mem().catch(() => null),
+        si.fsSize().catch(() => []),
+      ]);
 
-    if (memData && memData.total > 0) {
-      memTotal = memData.total;
-      const meaningfulUsed = memData.active > 0 ? memData.active : memData.total - (memData.available || memData.free);
-      memUsed = Math.max(0, Math.min(memTotal, meaningfulUsed));
-      memFree = Math.max(0, memTotal - memUsed);
-    }
-
-    if (Array.isArray(fsData) && fsData.length > 0) {
-      const rootFs =
-        fsData.find((item) => item.mount === '/') ||
-        fsData.find((item) => item.rw && item.size > 0) ||
-        fsData[0];
-      if (rootFs && rootFs.size > 0) {
-        storage = {
-          total: rootFs.size,
-          used: rootFs.used,
-          available: rootFs.available || Math.max(0, rootFs.size - rootFs.used),
-          percent: Math.round((rootFs.use || (rootFs.used / rootFs.size) * 100) * 10) / 10,
-          mount: rootFs.mount || '/',
+      if (binaryCpu && Number.isFinite(binaryCpu.percent)) {
+        cpuPercent = binaryCpu.percent;
+        cpuTelemetry = {
+          source: 'binary',
+          binary: binaryCpu.binary || topBin,
+          rawPercent: binaryCpu.rawPercent,
+          maxRawPercent: binaryCpu.maxRawPercent,
+          processCount: binaryCpu.processCount,
+          activeProcesses: binaryCpu.activeProcesses,
+          topProcess: binaryCpu.topProcess,
         };
+      } else {
+        const fallbackLoad = loadData || (topBin ? await si.currentLoad().catch(() => null) : null);
+        const deltaCpu = getCpuDeltaPercent();
+        if (fallbackLoad && Number.isFinite(fallbackLoad.currentLoad) && fallbackLoad.currentLoad > 0) {
+          cpuPercent = Math.round(fallbackLoad.currentLoad * 10) / 10;
+        } else {
+          cpuPercent = deltaCpu;
+        }
       }
+
+      if (memData && memData.total > 0) {
+        memTotal = memData.total;
+        const meaningfulUsed = memData.active > 0 ? memData.active : memData.total - (memData.available || memData.free);
+        memUsed = Math.max(0, Math.min(memTotal, meaningfulUsed));
+        memFree = Math.max(0, memTotal - memUsed);
+      }
+
+      if (Array.isArray(fsData) && fsData.length > 0) {
+        const rootFs =
+          fsData.find((item) => item.mount === '/') ||
+          fsData.find((item) => item.rw && item.size > 0) ||
+          fsData[0];
+        if (rootFs && rootFs.size > 0) {
+          storage = {
+            total: rootFs.size,
+            used: rootFs.used,
+            available: rootFs.available || Math.max(0, rootFs.size - rootFs.used),
+            percent: Math.round((rootFs.use || (rootFs.used / rootFs.size) * 100) * 10) / 10,
+            mount: rootFs.mount || '/',
+          };
+        }
+      }
+    } catch (_) {
+      cpuPercent = getCpuDeltaPercent();
     }
-  } catch (_) {
-    cpuPercent = getCpuDeltaPercent();
   }
 
   const ramPercent = memTotal > 0 ? Math.round((memUsed / memTotal) * 1000) / 10 : 0;

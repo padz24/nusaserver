@@ -9,7 +9,7 @@
     </div>
     <div class="brand-text">
       <div class="brand-title">NusaServer</div>
-      <div class="brand-subtitle">Debian PRoot Control</div>
+      <div class="brand-subtitle"><%= hostPlatform ? hostPlatform.brandSubtitle : 'Debian PRoot Control' %></div>
     </div>
   </div>
 
@@ -46,7 +46,7 @@
       </a>
       <a href="/system" class="nav-item <%= currentPath.startsWith('/system') ? 'active' : '' %>" <%= currentPath.startsWith('/system') ? 'aria-current="page"' : '' %>>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
-        <span>Android &amp; Keamanan</span>
+        <span><%= hostPlatform ? hostPlatform.systemNavLabel : 'Android & Keamanan' %></span>
       </a>
     </div>
   </nav>

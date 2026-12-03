@@ -1,6 +1,7 @@
 const { exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { IS_WINDOWS, resolvePowerShellBinary, resolveCmdBinary } = require('../../config/platform');
 const systemMonitorService = require('../systemMonitorService');
 const instanceService = require('../instanceService');
 const tunnelService = require('../tunnelService');
@@ -186,14 +187,19 @@ function formatTunnelsView() {
 
 function formatAndroidView() {
   const st = androidService.getAndroidEnvironmentStatus();
+  const hostLabel = st.isProot
+    ? 'Ya (Debian PRoot)'
+    : st.isWindows
+      ? 'Tidak (Windows Host)'
+      : 'Tidak (Linux Host)';
   const text = [
-    `<b>🔋 Android &amp; Termux PRoot Status</b>`,
+    `<b>🔋 ${st.isWindows ? 'Windows Host &amp; Keep-Awake Status' : 'Android &amp; Termux PRoot Status'}</b>`,
     ``,
-    `• <b>Lingkungan PRoot:</b> <code>${st.isProot ? 'Ya' : 'Tidak (Linux Host)'}</code>`,
+    `• <b>Lingkungan PRoot:</b> <code>${hostLabel}</code>`,
     `• <b>Arsitektur:</b> <code>${escapeHtml(st.arch)}</code>`,
     `• <b>Status Wake-Lock:</b> <code>${escapeHtml(st.wakeLockState)}</code>`,
-    `• <b>Binary Wake-Lock:</b> <code>${st.wakeLockToolAvailable ? escapeHtml(st.wakeLockToolPath) : 'Tidak ditemukan'}</code>`,
-    `• <b>Optimasi Baterai OK:</b> <code>${st.batteryIgnoredConfirmed ? 'Terkonfirmasi' : 'Belum'}</code>`,
+    `• <b>Engine Wake-Lock:</b> <code>${st.wakeLockToolAvailable ? escapeHtml(st.wakeLockToolPath) : 'Tidak ditemukan'}</code>`,
+    `• <b>Optimasi Daya OK:</b> <code>${st.batteryIgnoredConfirmed ? 'Terkonfirmasi' : 'Belum'}</code>`,
   ].join('\n');
 
   const markup = {
@@ -246,14 +252,28 @@ function formatHelpText(allowShell) {
 
 function execShellCommand(cmd, timeoutMs = 15000) {
   return new Promise((resolve) => {
-    exec(cmd, { timeout: timeoutMs, maxBuffer: 512 * 1024, shell: '/bin/bash' }, (err, stdout, stderr) => {
-      resolve({
-        code: err ? err.code || 1 : 0,
-        stdout: String(stdout || ''),
-        stderr: String(stderr || ''),
-        timedOut: Boolean(err && err.killed),
-      });
-    });
+    const shell = IS_WINDOWS
+      ? resolvePowerShellBinary() || resolveCmdBinary() || 'powershell.exe'
+      : fs.existsSync('/bin/bash')
+        ? '/bin/bash'
+        : '/bin/sh';
+    exec(
+      cmd,
+      {
+        timeout: timeoutMs,
+        maxBuffer: 512 * 1024,
+        shell,
+        windowsHide: true,
+      },
+      (err, stdout, stderr) => {
+        resolve({
+          code: err ? err.code || 1 : 0,
+          stdout: String(stdout || ''),
+          stderr: String(stderr || ''),
+          timedOut: Boolean(err && err.killed),
+        });
+      }
+    );
   });
 }
 
@@ -799,6 +819,7 @@ module.exports = {
   isAuthorizedUser,
   buildMainMenuMarkup,
   formatStatusText,
+  execShellCommand,
   handleNusaCommand,
   handleNusaCallback,
   handleNusaInlineQuery,

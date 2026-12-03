@@ -170,6 +170,9 @@ document.addEventListener('DOMContentLoaded', () => {
             : '';
           cpuSub.textContent = `${rawPct}% / ${maxRaw}%`;
           cpuSub.title = `Total ${rawPct}% dari ${maxRaw}%${topInfo}`;
+        } else if (snap.cpu.source === 'windows-os') {
+          cpuSub.textContent = `${snap.environment?.arch || 'x64'} · ${snap.cpu.cores} logical core`;
+          cpuSub.title = `${snap.cpu.model || 'Windows CPU'} (${snap.cpu.cores} logical core)`;
         } else {
           cpuSub.textContent = `Load: ${snap.cpu.loadAvg.join(' / ')}`;
           cpuSub.title = `Load average: ${snap.cpu.loadAvg.join(' / ')}`;

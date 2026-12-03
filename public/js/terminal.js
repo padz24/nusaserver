@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ctxEl = document.getElementById('terminalContext');
   const mountEl = document.getElementById('xtermMount');
   const instanceSelect = document.getElementById('termInstanceSelect');
+  const shellSelect = document.getElementById('termShellSelect');
   const reconnectBtn = document.getElementById('termReconnectBtn');
   const ctrlCBtn = document.getElementById('termCtrlCBtn');
   const clearBtn = document.getElementById('termClearBtn');
@@ -90,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (modeBadge) modeBadge.textContent = 'Menghubungkan PTY...';
     socket.emit('terminal:open', {
       instanceName: instanceName || '',
+      shell: shellSelect ? shellSelect.value : '',
       cols: term.cols || 100,
       rows: term.rows || 28,
     });
@@ -97,7 +99,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (socket) {
     socket.on('terminal:ready', (info) => {
-      if (modeBadge) modeBadge.textContent = info.mode || 'PTY Ready';
+      if (modeBadge) {
+        const modeText = info.mode || 'PTY Ready';
+        modeBadge.textContent = info.shell ? `${modeText} · ${info.shell}` : modeText;
+      }
       if (cwdLabel && info.cwd) cwdLabel.textContent = info.cwd;
       term.focus();
     });
@@ -140,6 +145,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   instanceSelect?.addEventListener('change', () => {
     openSession(instanceSelect.value);
+  });
+
+  shellSelect?.addEventListener('change', () => {
+    openSession(instanceSelect ? instanceSelect.value : '');
   });
 
   ctrlCBtn?.addEventListener('click', () => {

@@ -15,6 +15,7 @@ const { sanitizeInstanceName } = require('./middleware/validateMiddleware');
 const routes = require('./routes');
 
 const systemMonitorService = require('./services/systemMonitorService');
+const androidService = require('./services/androidService');
 const terminalService = require('./services/terminalService');
 const logStreamService = require('./services/logStreamService');
 const tunnelService = require('./services/tunnelService');
@@ -118,8 +119,8 @@ function createApp(options = {}) {
       }
     });
 
-    // Interactive Debian Web Terminal
-    socket.on('terminal:open', ({ instanceName = '', cols = 100, rows = 28 } = {}) => {
+    // Interactive Web Terminal (Debian PTY / Windows ConPTY)
+    socket.on('terminal:open', ({ instanceName = '', cols = 100, rows = 28, shell = '' } = {}) => {
       if (ptySession) {
         ptySession.kill();
         ptySession = null;
@@ -129,6 +130,7 @@ function createApp(options = {}) {
         instanceName,
         cols,
         rows,
+        shell,
         onData: (data) => {
           socket.emit('terminal:output', data);
         },
@@ -140,6 +142,7 @@ function createApp(options = {}) {
 
       socket.emit('terminal:ready', {
         mode: ptySession.mode,
+        shell: ptySession.shell || '',
         cwd: ptySession.cwd,
       });
     });
@@ -190,10 +193,14 @@ function startServer(port = Number(process.env.PORT || 3000), host = process.env
   const shutdown = () => {
     console.log('\n[NusaServer] Menutup panel dengan aman...');
     systemMonitorService.stopSystemMonitor();
+    androidService.stopWindowsWakeLock();
     logStreamService.stopAllLogWatchers();
     tunnelService.stopAllTunnels();
     telegramService.stopAllBots().catch(() => {});
     pm2Service.disconnectPm2();
+    if (typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
     server.close(() => {
       closeDatabase();
       process.exit(0);
@@ -203,6 +210,9 @@ function startServer(port = Number(process.env.PORT || 3000), host = process.env
 
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+  if (process.platform === 'win32') {
+    process.on('SIGBREAK', shutdown);
+  }
 
   return { app, server, io, shutdown };
 }

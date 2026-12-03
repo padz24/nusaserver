@@ -43,12 +43,12 @@
     <main class="auth-main">
       <section class="panel bento-card auth-card" aria-labelledby="loginHeading">
         <div class="auth-header">
-          <span class="kicker">Debian PRoot Control Plane</span>
+          <span class="kicker"><%= hostPlatform && hostPlatform.isWindows ? 'Windows & Cross-Platform Control Plane' : 'Debian PRoot Control Plane' %></span>
           <h1 class="auth-title" id="loginHeading">Masuk ke panel</h1>
-          <p class="panel-subtitle">Kelola instance PM2, berkas, shell Debian, dan tunnel publik dengan antarmuka cepat dan terisolasi.</p>
+          <p class="panel-subtitle">Kelola instance PM2, berkas, shell interaktif, dan tunnel publik dengan antarmuka cepat dan terisolasi.</p>
           <div class="auth-capabilities" aria-label="Kemampuan inti NusaServer">
             <span class="auth-cap-pill">PM2 Isolated</span>
-            <span class="auth-cap-pill">Debian PRoot</span>
+            <span class="auth-cap-pill"><%= hostPlatform && hostPlatform.isWindows ? 'Windows ConPTY' : 'Debian PRoot' %></span>
             <span class="auth-cap-pill">Live PTY</span>
           </div>
         </div>

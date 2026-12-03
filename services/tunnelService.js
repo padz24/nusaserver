@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFile } = require('child_process');
+const { ROOT_DIR, DATA_DIR } = require('../config/env');
+const { IS_WINDOWS, findExecutableInPath, terminateProcessTree } = require('../config/platform');
 const { getDb, logActivity } = require('../config/database');
 const { sanitizeInstanceName, validatePort } = require('../middleware/validateMiddleware');
 
@@ -12,6 +14,24 @@ function setIo(io) {
 }
 
 function findBinary(name) {
+  if (IS_WINDOWS) {
+    const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+    const programFilesX86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+    const localAppData = process.env.LOCALAPPDATA || '';
+    const userProfile = process.env.USERPROFILE || '';
+    const extraDirs = [
+      path.join(DATA_DIR, 'bin'),
+      path.join(ROOT_DIR, 'bin'),
+      path.join(programFiles, name),
+      path.join(programFilesX86, name),
+      localAppData ? path.join(localAppData, 'Microsoft', 'WinGet', 'Links') : '',
+      localAppData ? path.join(localAppData, 'NusaServer', 'bin') : '',
+      userProfile ? path.join(userProfile, 'scoop', 'shims') : '',
+      'C:\\ProgramData\\chocolatey\\bin',
+    ].filter(Boolean);
+    return findExecutableInPath(name, extraDirs);
+  }
+
   const candidates = [
     `/usr/local/bin/${name}`,
     `/usr/bin/${name}`,
@@ -138,9 +158,10 @@ function startTunnel(id) {
 
   const binPath = findBinary(tunnel.provider);
   if (!binPath) {
-    throw new Error(
-      `Binary "${tunnel.provider}" belum terpasang di Debian proot-distro. Gunakan tombol instalasi atau pasang manual terlebih dahulu.`
-    );
+    const envHint = IS_WINDOWS
+      ? `Binary "${tunnel.provider}" belum terpasang di Windows. Gunakan tombol instalasi otomatis atau pasang via winget/manual terlebih dahulu.`
+      : `Binary "${tunnel.provider}" belum terpasang di Debian proot-distro. Gunakan tombol instalasi atau pasang manual terlebih dahulu.`;
+    throw new Error(envHint);
   }
 
   let args = [];
@@ -159,6 +180,7 @@ function startTunnel(id) {
 
   const child = spawn(binPath, args, {
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
 
   activeProcesses.set(tunnel.id, { child, logs: [] });
@@ -220,11 +242,7 @@ function stopTunnel(id) {
   const tunnelId = Number(id);
   const active = activeProcesses.get(tunnelId);
   if (active && !active.child.killed) {
-    try {
-      active.child.kill('SIGTERM');
-    } catch (_) {
-      // ignore
-    }
+    terminateProcessTree(active.child);
     activeProcesses.delete(tunnelId);
   }
   db.prepare("UPDATE tunnels SET status = 'stopped', updated_at = datetime('now') WHERE id = ?").run(tunnelId);
@@ -249,6 +267,38 @@ function installCloudflared() {
     if (existing) {
       return resolve({ installed: true, path: existing, message: 'cloudflared sudah terpasang.' });
     }
+
+    if (IS_WINDOWS) {
+      const winArchMap = {
+        x64: 'cloudflared-windows-amd64.exe',
+        arm64: 'cloudflared-windows-amd64.exe',
+        ia32: 'cloudflared-windows-386.exe',
+      };
+      const asset = winArchMap[process.arch];
+      if (!asset) {
+        return reject(new Error(`Arsitektur Windows ${process.arch} tidak didukung instalasi otomatis.`));
+      }
+      const url = `https://github.com/cloudflare/cloudflared/releases/latest/download/${asset}`;
+      const binDir = path.join(DATA_DIR, 'bin');
+      fs.mkdirSync(binDir, { recursive: true });
+      const dest = path.join(binDir, 'cloudflared.exe');
+
+      fetch(url, { redirect: 'follow' })
+        .then(async (res) => {
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} saat mengunduh ${asset}`);
+          }
+          const arrayBuf = await res.arrayBuffer();
+          fs.writeFileSync(dest, Buffer.from(arrayBuf));
+          logActivity('tunnel', `cloudflared (${asset}) berhasil dipasang ke ${dest}`);
+          resolve({ installed: true, path: dest, message: 'cloudflared.exe berhasil dipasang!' });
+        })
+        .catch((err) => {
+          reject(new Error(`Gagal mengunduh cloudflared: ${err.message}`));
+        });
+      return;
+    }
+
     const archMap = {
       arm64: 'cloudflared-linux-arm64',
       arm: 'cloudflared-linux-arm',
@@ -283,6 +333,7 @@ function stopAllTunnels() {
 
 module.exports = {
   setIo,
+  findBinary,
   checkBinariesAvailability,
   listTunnels,
   getTunnelById,

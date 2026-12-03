@@ -1,10 +1,14 @@
 <section class="grid-2">
-  <!-- Android Wake-Lock & Battery Optimization -->
+  <!-- Host Wake-Lock & Anti-Sleep (Android Termux / Windows Keep-Awake) -->
   <div class="panel bento-card">
     <div class="panel-header">
       <div>
-        <h2 class="panel-title">Android &amp; Termux Wake-Lock</h2>
-        <div class="panel-subtitle">Pertahankan proot-distro Debian &amp; PM2 tetap aktif saat layar mati</div>
+        <h2 class="panel-title"><%= androidStatus.isWindows ? 'Windows Host & Keep-Awake' : 'Android & Termux Wake-Lock' %></h2>
+        <div class="panel-subtitle">
+          <%= androidStatus.isWindows
+            ? 'Pertahankan host Windows & proses PM2 tetap aktif tanpa masuk mode sleep'
+            : 'Pertahankan proot-distro Debian & PM2 tetap aktif saat layar mati' %>
+        </div>
       </div>
       <span class="status-badge <%= androidStatus.wakeLockState === 'active' ? 'status-running' : 'status-warning' %>" id="wakeLockBadge">
         <span class="status-dot"></span>
@@ -15,9 +19,13 @@
     <div class="panel-body form-stack">
       <div class="wakelock-strip">
         <div class="wakelock-copy">
-          <div class="wakelock-title">Kontrol Wake-Lock</div>
+          <div class="wakelock-title"><%= androidStatus.isWindows ? 'Kontrol Keep-Awake Windows' : 'Kontrol Wake-Lock' %></div>
           <div class="wakelock-desc" id="wakeLockMessage">
-            Binary di proot: <code class="inline-code"><%= androidStatus.wakeLockToolAvailable ? androidStatus.wakeLockToolPath : 'Jalankan di Termux host' %></code>
+            <% if (androidStatus.isWindows) { %>
+              Engine aktif: <code class="inline-code"><%= androidStatus.wakeLockToolPath %></code>
+            <% } else { %>
+              Binary di proot: <code class="inline-code"><%= androidStatus.wakeLockToolAvailable ? androidStatus.wakeLockToolPath : 'Jalankan di Termux host' %></code>
+            <% } %>
           </div>
         </div>
         <div class="toolbar-right">
@@ -28,31 +36,69 @@
 
       <div class="section-divider"></div>
 
-      <div>
-        <div class="kicker kicker-spaced">Checklist Anti-Sleep Android</div>
-        <label class="toggle-row">
-          <input type="checkbox" class="toggle-input" id="batteryConfirmCheckbox" <%= androidStatus.batteryIgnoredConfirmed ? 'checked' : '' %> />
-          <span>Saya sudah menonaktifkan Optimasi Baterai (<em>Unrestricted / Don't optimize</em>) untuk <strong>Termux</strong> dan <strong>Termux:Boot</strong> di Pengaturan Android.</span>
-        </label>
-        <ol class="steps-list">
-          <li>Jalankan <code class="inline-code">termux-wake-lock</code> di Termux sebelum masuk ke Debian.</li>
-          <li>Buka <em>Settings &rarr; Apps &rarr; Termux &rarr; Battery &rarr; Unrestricted</em>.</li>
-          <li>Kunci aplikasi Termux di layar <em>Recent Apps</em> agar tidak dihentikan OEM RAM killer.</li>
-        </ol>
-      </div>
-
-      <div class="section-divider"></div>
-
-      <div>
-        <div class="panel-header-plain kicker-spaced">
-          <div>
-            <div class="form-label">Skrip Autostart Termux:Boot</div>
-            <div class="subtle-text mono">~/.termux/boot/start-nusaserver.sh</div>
-          </div>
-          <button type="button" class="btn btn-tonal btn-xs" id="copyBootScriptBtn">Salin Skrip</button>
+      <% if (androidStatus.isWindows) { %>
+        <div>
+          <div class="kicker kicker-spaced">Checklist Anti-Sleep Windows</div>
+          <label class="toggle-row">
+            <input type="checkbox" class="toggle-input" id="batteryConfirmCheckbox" <%= androidStatus.batteryIgnoredConfirmed ? 'checked' : '' %> />
+            <span>Saya sudah mengatur <strong>Power &amp; Sleep</strong> Windows agar PC tidak masuk mode Sleep otomatis saat server berjalan.</span>
+          </label>
+          <ol class="steps-list">
+            <li>Jalankan <code class="inline-code">powercfg /change standby-timeout-ac 0</code> di PowerShell/CMD untuk mencegah sleep saat terhubung listrik.</li>
+            <li>Izinkan port panel (<code class="inline-code">3000</code>) di <em>Windows Defender Firewall</em> jika ingin mengakses dari jaringan LAN.</li>
+            <li>Gunakan tombol <strong>Aktifkan</strong> di atas agar Windows Keep-Awake aktif selama proses NusaServer berjalan.</li>
+          </ol>
         </div>
-        <pre class="code-block" id="bootScriptCode"><%= androidStatus.bootScript %></pre>
-      </div>
+
+        <div class="section-divider"></div>
+
+        <div>
+          <div class="panel-header-plain kicker-spaced">
+            <div>
+              <div class="form-label">Skrip Autostart Windows (Task Scheduler)</div>
+              <div class="subtle-text mono">PowerShell &middot; Register-ScheduledTask</div>
+            </div>
+            <button type="button" class="btn btn-tonal btn-xs" id="copyBootScriptBtn">Salin Skrip</button>
+          </div>
+          <pre class="code-block" id="bootScriptCode"><%= androidStatus.windowsBootScript %></pre>
+        </div>
+
+        <details class="auth-hint-details">
+          <summary>
+            <span>Referensi Termux &amp; Debian proot-distro (Android)</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="auth-hint-body">
+            <pre class="code-block"><%= androidStatus.bootScript %></pre>
+          </div>
+        </details>
+      <% } else { %>
+        <div>
+          <div class="kicker kicker-spaced">Checklist Anti-Sleep Android</div>
+          <label class="toggle-row">
+            <input type="checkbox" class="toggle-input" id="batteryConfirmCheckbox" <%= androidStatus.batteryIgnoredConfirmed ? 'checked' : '' %> />
+            <span>Saya sudah menonaktifkan Optimasi Baterai (<em>Unrestricted / Don't optimize</em>) untuk <strong>Termux</strong> dan <strong>Termux:Boot</strong> di Pengaturan Android.</span>
+          </label>
+          <ol class="steps-list">
+            <li>Jalankan <code class="inline-code">termux-wake-lock</code> di Termux sebelum masuk ke Debian.</li>
+            <li>Buka <em>Settings &rarr; Apps &rarr; Termux &rarr; Battery &rarr; Unrestricted</em>.</li>
+            <li>Kunci aplikasi Termux di layar <em>Recent Apps</em> agar tidak dihentikan OEM RAM killer.</li>
+          </ol>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div>
+          <div class="panel-header-plain kicker-spaced">
+            <div>
+              <div class="form-label">Skrip Autostart Termux:Boot</div>
+              <div class="subtle-text mono">~/.termux/boot/start-nusaserver.sh</div>
+            </div>
+            <button type="button" class="btn btn-tonal btn-xs" id="copyBootScriptBtn">Salin Skrip</button>
+          </div>
+          <pre class="code-block" id="bootScriptCode"><%= androidStatus.bootScript %></pre>
+        </div>
+      <% } %>
     </div>
   </div>
 
