@@ -1,0 +1,8 @@
+{
+  "layer": 225,
+  "apiSchemaUrl": "https://core.telegram.org/schema/json",
+  "mtprotoSchemaUrl": "https://core.telegram.org/schema/mtproto-json",
+  "docsUrl": "https://core.telegram.org/api",
+  "schemaPageUrl": "https://core.telegram.org/schema",
+  "syncedAt": "2026-12-03T05:55:39.763Z"
+}

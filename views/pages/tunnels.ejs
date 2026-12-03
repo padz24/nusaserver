@@ -1,0 +1,147 @@
+<div class="page-toolbar">
+  <div class="toolbar-left">
+    <span class="status-badge <%= binaries.cloudflared.installed ? 'status-running' : 'status-stopped' %>" id="cfStatusBadge">
+      <span class="status-dot"></span>
+      cloudflared: <%= binaries.cloudflared.installed ? 'Tersedia' : 'Belum terpasang' %>
+    </span>
+    <span class="status-badge <%= binaries.ngrok.installed ? 'status-running' : 'status-stopped' %>">
+      <span class="status-dot"></span>
+      ngrok: <%= binaries.ngrok.installed ? 'Tersedia' : 'Belum terpasang' %>
+    </span>
+  </div>
+
+  <% if (!binaries.cloudflared.installed) { %>
+    <div class="toolbar-right">
+      <button type="button" class="btn btn-tonal btn-sm" id="installCloudflaredBtn">
+        Pasang cloudflared (<%= binaries.cloudflared.arch %>)
+      </button>
+    </div>
+  <% } %>
+</div>
+
+<section class="bento-grid" aria-label="Konfigurasi dan Daftar Tunnel Publik">
+  <div class="panel bento-card bento-span-5">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Buat Tunnel Baru</h2>
+        <div class="panel-subtitle">Ekspos layanan lokal ke HTTPS publik tanpa port forwarding router</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <form id="createTunnelForm" class="form-stack">
+        <div class="form-group">
+          <label class="form-label" for="tunnelName">Nama Tunnel</label>
+          <input class="input-field mono" id="tunnelName" name="name" required placeholder="web-publik" />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="tunnelProvider">Provider</label>
+            <select class="select-field" id="tunnelProvider" name="provider">
+              <option value="cloudflared">Cloudflare (cloudflared)</option>
+              <option value="ngrok">ngrok CLI</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tunnelMode">Mode Tunnel</label>
+            <select class="select-field" id="tunnelMode" name="mode">
+              <option value="quick">Quick Tunnel (TryCloudflare)</option>
+              <option value="token">Named / Auth Token</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="tunnelTargetPreset">Target Layanan</label>
+            <select class="select-field" id="tunnelTargetPreset">
+              <option value="<%= panelPort %>">Panel NusaServer (:<%= panelPort %>)</option>
+              <% instances.filter(i => i.port).forEach((inst) => { %>
+                <option value="<%= inst.port %>" data-instance="<%= inst.name %>">
+                  <%= inst.display_name %> (:<%= inst.port %>)
+                </option>
+              <% }) %>
+              <option value="custom">Port Kustom...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tunnelLocalPort">Port Lokal</label>
+            <input class="input-field mono tabular" id="tunnelLocalPort" name="localPort" type="number" min="1024" max="65535" value="<%= panelPort %>" required />
+          </div>
+        </div>
+
+        <div class="form-group is-hidden" id="tunnelTokenGroup">
+          <label class="form-label" for="tunnelToken">Auth / Tunnel Token</label>
+          <div class="password-wrap">
+            <input class="input-field mono" id="tunnelToken" name="token" type="password" placeholder="Token Cloudflare atau ngrok authtoken" />
+            <button type="button" class="password-toggle" data-toggle-password="tunnelToken" aria-label="Tampilkan token">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <span class="form-hint">Diperlukan untuk Cloudflare Named Tunnel atau ngrok authtoken.</span>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block">Simpan Konfigurasi Tunnel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel bento-card bento-span-7">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Daftar Tunnel Publik</h2>
+        <div class="panel-subtitle">Status sinkron real-time melalui Socket.io</div>
+      </div>
+      <span class="tag tabular"><%= tunnels.length %> Terdaftar</span>
+    </div>
+
+    <div class="panel-body">
+      <div id="tunnelsList" class="form-stack tunnels-scroll">
+        <% if (tunnels.length === 0) { %>
+          <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a15 15 0 0 0 0 18M12.5 3a15 15 0 0 1 0 18"/></svg>
+            </div>
+            <h3 class="empty-state-title">Belum ada konfigurasi tunnel</h3>
+            <p class="empty-state-desc">Buat tunnel di formulir sebelah kiri untuk mendapatkan URL HTTPS publik secara instan.</p>
+          </div>
+        <% } %>
+
+        <% tunnels.forEach((t) => {
+          const isRunning = t.status === 'running' || t.status === 'online';
+        %>
+          <article class="tunnel-item" data-tunnel-id="<%= t.id %>">
+            <div class="tunnel-head">
+              <div class="toolbar-left">
+                <strong class="mono"><%= t.name %></strong>
+                <span class="tag mono"><%= t.provider %> &middot; :<%= t.local_port %></span>
+              </div>
+              <span class="status-badge status-<%= t.status %>">
+                <span class="status-dot"></span><%= t.status %>
+              </span>
+            </div>
+
+            <% if (t.public_url) { %>
+              <div class="tunnel-url-box">
+                <a href="<%= t.public_url %>" target="_blank" rel="noopener noreferrer"><%= t.public_url %></a>
+                <button type="button" class="btn btn-secondary btn-xs" data-copy-text="<%= t.public_url %>">Salin</button>
+              </div>
+            <% } %>
+
+            <div class="page-toolbar">
+              <div class="btn-group">
+                <button type="button" class="btn <%= isRunning ? 'btn-secondary' : 'btn-success' %> btn-xs" data-tunnel-action="start" data-id="<%= t.id %>">Start</button>
+                <button type="button" class="btn <%= isRunning ? 'btn-warning' : 'btn-secondary' %> btn-xs" data-tunnel-action="stop" data-id="<%= t.id %>">Stop</button>
+              </div>
+              <button type="button" class="btn btn-danger-ghost btn-xs" data-tunnel-action="delete" data-id="<%= t.id %>">Hapus</button>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</section>

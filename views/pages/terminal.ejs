@@ -1,0 +1,55 @@
+<div class="page-toolbar">
+  <div class="toolbar-left">
+    <select id="termInstanceSelect" class="select-field select-compact" aria-label="Pilih direktori kerja terminal">
+      <option value="" <%= !targetInstance ? 'selected' : '' %>>Root Workspace (/root/nusaserver)</option>
+      <% instances.forEach((inst) => { %>
+        <option value="<%= inst.name %>" <%= targetInstance === inst.name ? 'selected' : '' %>>
+          Instance: <%= inst.name %>
+        </option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="toolbar-right">
+    <button type="button" class="btn btn-primary btn-sm" id="termReconnectBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>Sesi Baru</span>
+    </button>
+  </div>
+</div>
+
+<section class="console-frame">
+  <div class="console-bar">
+    <div class="console-bar-left">
+      <span class="console-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span class="mono" id="termCwdLabel"><%= initialCwd %></span>
+      </span>
+    </div>
+    <div class="console-bar-right">
+      <span class="tag tag-accent mono" id="termModeBadge">Menghubungkan PTY...</span>
+      <button type="button" class="btn btn-secondary btn-xs" id="termCtrlCBtn" title="Kirim sinyal interrupt Ctrl+C">Ctrl+C</button>
+      <button type="button" class="btn btn-secondary btn-xs" id="termClearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div id="xtermMount" class="xterm-mount"></div>
+
+  <div class="terminal-quick-keys" id="termQuickKeys" aria-label="Tombol pintas shell untuk perangkat sentuh">
+    <span class="quick-key-label">Pintas</span>
+    <button type="button" class="key-btn" data-term-seq="&#x1b;">Esc</button>
+    <button type="button" class="key-btn" data-term-seq="&#x09;">Tab</button>
+    <button type="button" class="key-btn" data-term-seq="&#x03;">^C</button>
+    <button type="button" class="key-btn" data-term-seq="&#x04;">^D</button>
+    <button type="button" class="key-btn" data-term-seq="&#x0c;">^L</button>
+    <button type="button" class="key-btn" data-term-seq="&#x1b;[A" aria-label="Panah atas">&uarr;</button>
+    <button type="button" class="key-btn" data-term-seq="&#x1b;[B" aria-label="Panah bawah">&darr;</button>
+    <button type="button" class="key-btn" data-term-seq="|">|</button>
+    <button type="button" class="key-btn" data-term-seq="/">/</button>
+    <button type="button" class="key-btn" data-term-seq="-">-</button>
+  </div>
+</section>
+
+<script id="terminalContext" type="application/json"><%- JSON.stringify({
+  targetInstance,
+  initialCwd,
+}) %></script>

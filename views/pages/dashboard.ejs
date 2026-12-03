@@ -1,0 +1,261 @@
+<%
+  const runningRatio = metrics.instances.total > 0
+    ? Math.round((metrics.instances.running / metrics.instances.total) * 100)
+    : 0;
+  const cpuBarClass = metrics.cpu.percent >= 85 ? 'danger' : metrics.cpu.percent >= 65 ? 'warning' : '';
+  const ramBarClass = metrics.ram.percent >= 85 ? 'danger' : metrics.ram.percent >= 65 ? 'warning' : 'ram';
+  const storageBarClass = metrics.storage.percent >= 85 ? 'danger' : metrics.storage.percent >= 70 ? 'warning' : 'success';
+  const cpuMaxRaw = metrics.cpu.maxRawPercent || (metrics.cpu.cores * 100);
+  const cpuSubText = metrics.cpu.source === 'binary'
+    ? `${metrics.cpu.rawPercent ?? 0}% / ${cpuMaxRaw}%`
+    : `Load: ${metrics.cpu.loadAvg.join(' / ')}`;
+  const cpuSubTitle = metrics.cpu.source === 'binary'
+    ? `Total ${metrics.cpu.rawPercent ?? 0}% dari ${cpuMaxRaw}%${metrics.cpu.topProcess ? ` · Puncak: ${metrics.cpu.topProcess.comm} (${metrics.cpu.topProcess.cpu}%)` : ''}`
+    : `Load average: ${metrics.cpu.loadAvg.join(' / ')}`;
+%>
+
+<!-- Primary Bento KPI Telemetry Strip -->
+<section class="grid-kpi" aria-label="Metrik Sistem Real-Time">
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Beban CPU</span>
+      <span class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" id="metricCpuPercent"><%= metrics.cpu.percent %>%</div>
+      <span class="kpi-delta mono"><%= metrics.cpu.cores %> core</span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-label="Penggunaan CPU" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= metrics.cpu.percent %>">
+      <div class="progress-fill <%= cpuBarClass %>" id="metricCpuBar" style="width:<%= metrics.cpu.percent %>%"></div>
+    </div>
+    <div class="kpi-foot mono" id="metricCpuSub" title="<%= cpuSubTitle %>"><%= cpuSubText %></div>
+  </article>
+
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Memori (RAM)</span>
+      <span class="kpi-icon kpi-icon-secondary" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/><line x1="14" y1="10" x2="14" y2="14"/><line x1="18" y1="10" x2="18" y2="14"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" id="metricRamPercent"><%= metrics.ram.percent %>%</div>
+      <span class="kpi-delta mono">Terpakai</span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-label="Penggunaan RAM" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= metrics.ram.percent %>">
+      <div class="progress-fill <%= ramBarClass %>" id="metricRamBar" style="width:<%= metrics.ram.percent %>%"></div>
+    </div>
+    <div class="kpi-foot mono" id="metricRamSub"><%= metrics.ram.usedText %> / <%= metrics.ram.totalText %></div>
+  </article>
+
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Penyimpanan</span>
+      <span class="kpi-icon kpi-icon-success" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" id="metricStoragePercent"><%= metrics.storage.percent %>%</div>
+      <span class="kpi-delta mono">Disk</span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-label="Penggunaan Penyimpanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= metrics.storage.percent %>">
+      <div class="progress-fill <%= storageBarClass %>" id="metricStorageBar" style="width:<%= metrics.storage.percent %>%"></div>
+    </div>
+    <div class="kpi-foot mono" id="metricStorageSub"><%= metrics.storage.usedText %> / <%= metrics.storage.totalText %></div>
+  </article>
+
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Instances Aktif</span>
+      <span class="kpi-icon kpi-icon-plum" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="7" rx="1.5"/><rect x="2" y="13" width="20" height="7" rx="1.5"/><circle cx="6.5" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="6.5" cy="16.5" r="1" fill="currentColor" stroke="none"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" id="metricInstancesActive"><%= metrics.instances.running %> / <%= metrics.instances.total %></div>
+      <span class="kpi-delta mono" id="metricUptimePanel">Panel <%= metrics.uptime.panelText %></span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-label="Rasio Instance Aktif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= runningRatio %>">
+      <div class="progress-fill success" id="metricInstancesBar" style="width:<%= runningRatio %>%"></div>
+    </div>
+    <div class="kpi-foot mono" id="metricUptimeSystem">OS Up: <%= metrics.uptime.systemText %></div>
+  </article>
+</section>
+
+<!-- Bento Row 1: Telemetry Chart + Host Environment -->
+<section class="bento-grid" aria-label="Telemetri dan Lingkungan Host">
+  <div class="panel bento-card bento-span-7">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Telemetri CPU &amp; Memori</h2>
+        <div class="panel-subtitle">Streaming otomatis setiap 2 detik melalui Socket.io</div>
+      </div>
+      <div class="chart-legend-inline">
+        <span class="legend-item">
+          <span class="legend-swatch cpu"></span>
+          CPU <strong id="chartCpuReadout"><%= metrics.cpu.percent %>%</strong>
+        </span>
+        <span class="legend-item">
+          <span class="legend-swatch ram"></span>
+          RAM <strong id="chartRamReadout"><%= metrics.ram.percent %>%</strong>
+        </span>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="chart-canvas-wrap">
+        <canvas id="metricsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel bento-card bento-span-5">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Host Debian &amp; Android PRoot</h2>
+        <div class="panel-subtitle">Lingkungan userspace non-root</div>
+      </div>
+      <span class="status-badge <%= metrics.environment.isProot ? 'status-running' : 'status-warning' %>">
+        <span class="status-dot"></span>
+        <%= metrics.environment.isProot ? 'PRoot-Distro' : 'Linux Host' %>
+      </span>
+    </div>
+
+    <div class="spec-list">
+      <div class="spec-item">
+        <span class="spec-label">Distro</span>
+        <span class="spec-val" title="<%= metrics.environment.distro %>"><%= metrics.environment.distro %></span>
+      </div>
+      <div class="spec-item">
+        <span class="spec-label">Arsitektur</span>
+        <span class="spec-val mono"><%= metrics.environment.arch %></span>
+      </div>
+      <div class="spec-item">
+        <span class="spec-label">Kernel</span>
+        <span class="spec-val mono" title="<%= metrics.environment.kernel %>"><%= metrics.environment.kernel %></span>
+      </div>
+      <div class="spec-item">
+        <span class="spec-label">Node.js</span>
+        <span class="spec-val mono"><%= metrics.environment.nodeVersion %></span>
+      </div>
+    </div>
+
+    <div class="panel-body form-stack">
+      <div class="wakelock-strip">
+        <div class="wakelock-copy">
+          <div class="wakelock-title">Wake-Lock Android</div>
+          <div class="wakelock-desc">Jaga proses PM2 tetap hidup dengan <code class="inline-code">termux-wake-lock</code> saat layar mati.</div>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn btn-tonal btn-sm" id="quickWakeLockBtn">Aktifkan</button>
+          <a href="/system" class="btn btn-secondary btn-sm">Panduan</a>
+        </div>
+      </div>
+
+      <% if (metrics.environment.localIps && metrics.environment.localIps.length > 0) { %>
+        <div class="ip-row">
+          <span>IP LAN:</span>
+          <% metrics.environment.localIps.forEach((ip) => { %>
+            <button type="button" class="ip-chip" data-copy-text="<%= ip.address %>" title="Salin alamat IP <%= ip.address %>">
+              <span><%= ip.address %></span>
+            </button>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<!-- Bento Row 2: Active Instances Table + Activity Timeline -->
+<section class="bento-grid" aria-label="Daftar Instances dan Aktivitas Terbaru">
+  <div class="panel bento-card bento-span-7">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Mini-VPS / Instances</h2>
+        <div class="panel-subtitle">Proses terisolasi yang dikelola oleh PM2</div>
+      </div>
+      <a href="/instances" class="btn btn-secondary btn-sm">Kelola Semua</a>
+    </div>
+
+    <% if (instances.length === 0) { %>
+      <div class="empty-state">
+        <div class="empty-state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="7" rx="1.5"/><rect x="2" y="13" width="20" height="7" rx="1.5"/></svg>
+        </div>
+        <h3 class="empty-state-title">Belum ada instance</h3>
+        <p class="empty-state-desc">Buat instance Node.js, Python, Bash, atau Static Web pertama Anda dengan alokasi port otomatis.</p>
+        <a href="/instances" class="btn btn-primary btn-sm">Buat Instance</a>
+      </div>
+    <% } else { %>
+      <div class="table-scroll-shell">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Daftar Mini-VPS dan Instances">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Instance</th>
+                <th>Runtime</th>
+                <th>Port</th>
+                <th>Status</th>
+                <th class="text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% instances.slice(0, 25).forEach((inst) => { %>
+                <tr>
+                  <td>
+                    <a href="/instances/<%= inst.name %>" class="table-primary-link" title="<%= inst.display_name %>"><%= inst.display_name %></a>
+                    <div class="table-sub mono" title="<%= inst.name %>"><%= inst.name %></div>
+                  </td>
+                  <td><span class="tag mono"><%= inst.runtime %></span></td>
+                  <td class="mono tabular"><%= inst.port ? `:${inst.port}` : '—' %></td>
+                  <td>
+                    <span class="status-badge status-<%= inst.status %>">
+                      <span class="status-dot"></span><%= inst.status %>
+                    </span>
+                  </td>
+                  <td class="text-right">
+                    <a href="/instances/<%= inst.name %>" class="btn btn-secondary btn-xs">Console</a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="panel bento-card bento-span-5">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Aktivitas Terbaru</h2>
+        <div class="panel-subtitle">Audit sistem, proses &amp; autentikasi</div>
+      </div>
+      <div class="toolbar-right">
+        <span class="tag tabular"><%= tunnels.filter(t => t.status === 'running').length %> Tunnel Aktif</span>
+        <a href="/telegram" class="tag tabular"><%= (typeof telegramBots !== 'undefined' ? telegramBots.filter(b => b.status === 'running').length : 0) %> Bot Aktif</a>
+      </div>
+    </div>
+    <div class="panel-body">
+      <% if (recentActivity.length === 0) { %>
+        <div class="subtle-text">Belum ada catatan aktivitas.</div>
+      <% } else { %>
+        <div class="timeline-list">
+          <% recentActivity.forEach((act) => { %>
+            <div class="timeline-item">
+              <div class="timeline-main">
+                <span class="timeline-cat"><%= act.category %></span>
+                <span class="timeline-msg"><%= act.message %></span>
+              </div>
+              <span class="timeline-time"><%= act.created_at %></span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<script id="initialMetricsHistory" type="application/json"><%- JSON.stringify(history) %></script>

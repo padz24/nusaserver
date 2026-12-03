@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> — NusaServer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@200..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+  <link rel="stylesheet" href="/css/nusaserver.css" />
+  <script>
+    (function () {
+      var savedTheme = localStorage.getItem('nusaserver_theme') || 'light';
+      if (savedTheme === 'slate') {
+        document.documentElement.setAttribute('data-theme', 'slate');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <%- include('partials/ambient-bg') %>
+  <a href="#mainContent" class="skip-link">Lewati ke konten utama</a>
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
+  <div class="app-shell">
+    <%- include('partials/sidebar') %>
+
+    <div class="main-column">
+      <%- include('partials/topbar') %>
+
+      <div class="page-container">
+        <% if (user && user.mustChangePassword) { %>
+          <div class="alert-banner" role="alert">
+            <div class="alert-banner-body">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <span><strong>Keamanan Panel:</strong> Password bawaan masih aktif. Ubah kredensial admin sebelum membuka akses publik.</span>
+            </div>
+            <a href="/system#security-card" class="btn btn-warning btn-sm">Ubah Password</a>
+          </div>
+        <% } %>
+
+        <main class="page-content" id="mainContent" tabindex="-1">
+          <%- body %>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Accessible In-App Dialog (replaces browser alert/confirm/prompt) -->
+  <div class="modal-backdrop" id="nusaDialogBackdrop" role="dialog" aria-modal="true" aria-labelledby="nusaDialogTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="nusaDialogTitle">Konfirmasi</h2>
+          <div class="panel-subtitle" id="nusaDialogDesc"></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="nusaDialogClose" aria-label="Tutup dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="nusaDialogForm" class="form-stack">
+        <div class="form-group is-hidden" id="nusaDialogInputGroup">
+          <label class="form-label" id="nusaDialogInputLabel" for="nusaDialogInput">Nilai</label>
+          <input class="input-field mono" id="nusaDialogInput" type="text" autocomplete="off" />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="nusaDialogCancel">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="nusaDialogConfirm">Lanjutkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/chartjs/chart.umd.min.js"></script>
+  <script src="/vendor/xterm/lib/xterm.js"></script>
+  <script src="/vendor/xterm-fit/lib/addon-fit.js"></script>
+  <script src="/js/app.js"></script>
+  <% if (typeof pageId !== 'undefined' && pageId === 'dashboard') { %>
+    <script src="/js/dashboard.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'instances') { %>
+    <script src="/js/instances.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'instance-detail') { %>
+    <script src="/js/instance-detail.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'files') { %>
+    <script src="/js/files.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'terminal') { %>
+    <script src="/js/terminal.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'tunnels') { %>
+    <script src="/js/tunnels.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'telegram') { %>
+    <script src="/js/telegram.js"></script>
+  <% } else if (typeof pageId !== 'undefined' && pageId === 'system') { %>
+    <script src="/js/system.js"></script>
+  <% } %>
+</body>
+</html>

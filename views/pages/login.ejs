@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk — NusaServer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@200..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/nusaserver.css" />
+  <script>
+    (function () {
+      var savedTheme = localStorage.getItem('nusaserver_theme') || 'light';
+      if (savedTheme === 'slate') {
+        document.documentElement.setAttribute('data-theme', 'slate');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <%- include('../partials/ambient-bg') %>
+  <a href="#loginForm" class="skip-link">Lewati ke formulir masuk</a>
+  <div class="auth-shell">
+    <header class="auth-topbar">
+      <div class="top-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/>
+            <path d="m4 12.2 8 4.5 8-4.5"/>
+            <path d="m4 16.8 8 4.2 8-4.2"/>
+          </svg>
+        </div>
+        <span class="brand-title">NusaServer</span>
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-sm" id="themeToggleBtn" title="Ganti tema Aurora Light / Aurora Dark" aria-label="Ganti tema tampilan">
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+        <span class="theme-toggle-label" id="themeToggleLabel">Aurora Dark</span>
+      </button>
+    </header>
+
+    <main class="auth-main">
+      <section class="panel bento-card auth-card" aria-labelledby="loginHeading">
+        <div class="auth-header">
+          <span class="kicker">Debian PRoot Control Plane</span>
+          <h1 class="auth-title" id="loginHeading">Masuk ke panel</h1>
+          <p class="panel-subtitle">Kelola instance PM2, berkas, shell Debian, dan tunnel publik dengan antarmuka cepat dan terisolasi.</p>
+          <div class="auth-capabilities" aria-label="Kemampuan inti NusaServer">
+            <span class="auth-cap-pill">PM2 Isolated</span>
+            <span class="auth-cap-pill">Debian PRoot</span>
+            <span class="auth-cap-pill">Live PTY</span>
+          </div>
+        </div>
+
+        <% if (error) { %>
+          <div class="alert-banner is-danger auth-error" role="alert">
+            <div class="alert-banner-body">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span><%= error %></span>
+            </div>
+          </div>
+        <% } %>
+
+        <form id="loginForm" action="/login" method="POST" class="form-stack">
+          <div class="form-group">
+            <label class="form-label" for="username">Username</label>
+            <input class="input-field <%= error ? 'is-invalid' : '' %>" id="username" name="username" type="text" required autocomplete="username" autofocus <%= error ? 'aria-invalid="true"' : '' %>
+              value="<%= typeof lastUsername !== 'undefined' ? lastUsername : 'admin' %>" placeholder="admin" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="password-wrap">
+              <input class="input-field <%= error ? 'is-invalid' : '' %>" id="password" name="password" type="password" required autocomplete="current-password" <%= error ? 'aria-invalid="true"' : '' %>
+                placeholder="Masukkan password admin" />
+              <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Tampilkan password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Masuk ke NusaServer</button>
+        </form>
+
+        <details class="auth-hint-details">
+          <summary>
+            <span>Kredensial instalasi awal</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="auth-hint-body">
+            Username: <code class="inline-code">admin</code><br />
+            Password: <code class="inline-code">nusaserver123</code><br />
+            Ubah segera di menu <strong>Android &amp; Keamanan</strong> setelah masuk.
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

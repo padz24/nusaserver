@@ -1,0 +1,157 @@
+<%
+  const isRunning = instance.status === 'running' || instance.status === 'online';
+  const totalLines = (logs.out?.length || 0) + (logs.err?.length || 0);
+%>
+
+<nav class="breadcrumb-bar" aria-label="Breadcrumb">
+  <a href="/instances">Instances</a>
+  <span>/</span>
+  <span class="mono"><%= instance.name %></span>
+</nav>
+
+<section class="panel bento-card panel-pad">
+  <div class="detail-header">
+    <div>
+      <div class="detail-title-row">
+        <h2 class="detail-title"><%= instance.display_name %></h2>
+        <span class="status-badge status-<%= instance.status %>" id="detailStatusBadge">
+          <span class="status-dot"></span>
+          <span id="detailStatusText"><%= instance.status %></span>
+        </span>
+        <span class="tag mono"><%= instance.runtime %></span>
+        <% if (instance.port) { %>
+          <button type="button" class="tag tag-copyable mono tabular" data-copy-text="http://localhost:<%= instance.port %>" title="Salin URL lokal">:<%= instance.port %></button>
+        <% } %>
+      </div>
+      <div class="detail-path mono">
+        <span><%= instance.directory %></span>
+        <button type="button" class="btn btn-ghost btn-xs" data-copy-text="<%= instance.directory %>" title="Salin path folder">Salin</button>
+      </div>
+    </div>
+
+    <div class="toolbar-right">
+      <div class="btn-group" role="group" aria-label="Kontrol proses">
+        <button type="button" class="btn <%= isRunning ? 'btn-secondary' : 'btn-success' %> btn-sm" id="detailStartBtn">Start</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="detailRestartBtn">Restart</button>
+        <button type="button" class="btn <%= isRunning ? 'btn-danger' : 'btn-secondary' %> btn-sm" id="detailStopBtn">Stop</button>
+      </div>
+      <a href="/files?instance=<%= instance.name %>" class="btn btn-tonal btn-sm">File Manager</a>
+      <a href="/terminal?instance=<%= instance.name %>" class="btn btn-secondary btn-sm">Shell</a>
+    </div>
+  </div>
+</section>
+
+<!-- Compact Live Process Telemetry Strip -->
+<section class="telemetry-strip" aria-label="Telemetri proses">
+  <div class="telemetry-cell">
+    <span class="telemetry-label">PID Proses</span>
+    <span class="telemetry-val mono" id="detailPid"><%= instance.metrics.pid || '—' %></span>
+  </div>
+  <div class="telemetry-cell">
+    <span class="telemetry-label">CPU Instance</span>
+    <span class="telemetry-val" id="detailCpu"><%= instance.metrics.cpu %>%</span>
+  </div>
+  <div class="telemetry-cell">
+    <span class="telemetry-label">Memori RSS</span>
+    <span class="telemetry-val" id="detailMem"><%= instance.metrics.memoryMb %> MB</span>
+  </div>
+  <div class="telemetry-cell">
+    <span class="telemetry-label">Total Restart</span>
+    <span class="telemetry-val" id="detailRestarts"><%= instance.metrics.restarts %></span>
+  </div>
+</section>
+
+<!-- Live Console Logs -->
+<section class="console-frame">
+  <div class="console-bar">
+    <div class="console-bar-left">
+      <span class="console-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span>Output Log</span>
+      </span>
+      <span class="tag mono"><%= instance.name %></span>
+      <span class="tag mono tabular" id="logLineCount"><%= totalLines %> baris</span>
+    </div>
+    <div class="console-bar-right">
+      <button type="button" class="btn btn-tonal btn-xs" id="toggleAutoScrollBtn" aria-pressed="true">Auto-scroll: On</button>
+      <button type="button" class="btn btn-secondary btn-xs" id="toggleWrapBtn" aria-pressed="true">Wrap: On</button>
+      <button type="button" class="btn btn-secondary btn-xs" id="copyLogsBtn">Salin</button>
+      <button type="button" class="btn btn-secondary btn-xs" id="refreshLogsBtn">Muat Ulang</button>
+      <button type="button" class="btn btn-danger btn-xs" id="clearLogsBtn">Bersihkan</button>
+    </div>
+  </div>
+  <div class="log-console" id="instanceLogConsole"><% if (totalLines === 0) { %><div class="log-empty">Belum ada output log. Jalankan instance untuk melihat stdout &amp; stderr secara langsung.</div><% } %><% logs.out.forEach(item => { %><div class="log-line"><%= item.line %></div><% }); %><% logs.err.forEach(item => { %><div class="log-line log-line-err">[ERR] <%= item.line %></div><% }); %></div>
+</section>
+
+<!-- Config & .env Editor -->
+<section class="grid-2">
+  <div class="panel bento-card">
+    <div class="panel-header">
+      <div>
+        <h3 class="panel-title">Konfigurasi Proses</h3>
+        <div class="panel-subtitle">Runtime, entry script, alokasi port &amp; batas memori PM2</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <form id="instanceConfigForm" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="cfgDisplayName">Nama Tampilan</label>
+          <input class="input-field" id="cfgDisplayName" name="displayName" value="<%= instance.display_name %>" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cfgPort">Port</label>
+          <input class="input-field mono tabular" id="cfgPort" name="port" type="number" min="1024" max="65535" value="<%= instance.port || '' %>" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cfgRuntime">Runtime</label>
+          <select class="select-field" id="cfgRuntime" name="runtime">
+            <option value="node" <%= instance.runtime === 'node' ? 'selected' : '' %>>Node.js</option>
+            <option value="python" <%= instance.runtime === 'python' ? 'selected' : '' %>>Python 3</option>
+            <option value="static" <%= instance.runtime === 'static' ? 'selected' : '' %>>Static HTTP</option>
+            <option value="bash" <%= instance.runtime === 'bash' ? 'selected' : '' %>>Bash Script</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cfgEntry">Entry Script</label>
+          <input class="input-field mono" id="cfgEntry" name="entryScript" value="<%= instance.entry_script %>" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cfgArgs">Argumen CLI</label>
+          <input class="input-field mono" id="cfgArgs" name="args" value="<%= instance.args || '' %>" placeholder="--watch" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cfgMaxMem">Max Memory Restart (MB)</label>
+          <input class="input-field mono tabular" id="cfgMaxMem" name="maxMemoryMb" type="number" min="32" max="4096" value="<%= instance.max_memory_mb %>" />
+        </div>
+        <div class="form-group full">
+          <label class="toggle-row">
+            <input type="checkbox" class="toggle-input" id="cfgAutoRestart" name="autoRestart" <%= instance.auto_restart ? 'checked' : '' %> />
+            <span>Auto-restart otomatis saat proses berhenti tidak normal (PM2)</span>
+          </label>
+        </div>
+        <div class="form-group full form-actions">
+          <button type="submit" class="btn btn-primary">Simpan Konfigurasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel bento-card">
+    <div class="panel-header">
+      <div>
+        <h3 class="panel-title">Environment Variables (<code class="inline-code">.env</code>)</h3>
+        <div class="panel-subtitle">Disuntikkan ke proses saat Start / Restart &middot; tekan Ctrl+S untuk simpan</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <form id="instanceEnvForm" class="form-stack">
+        <textarea class="textarea-field" id="cfgEnvRaw" rows="12" spellcheck="false"><%= instance.envRaw %></textarea>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-tonal" id="saveEnvBtn">Simpan .env</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script id="instanceContext" type="application/json"><%- JSON.stringify({ name: instance.name }) %></script>

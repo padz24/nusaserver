@@ -1,0 +1,1028 @@
+<%
+  const runningBots = bots.filter((b) => b.status === 'running').length;
+  const activeBotId = bots[0] ? bots[0].id : '';
+%>
+
+<!-- KPI Telemetry Row -->
+<section class="grid-kpi" aria-label="Ringkasan Integrasi Telegram Bot">
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Telegram Bots</span>
+      <span class="kpi-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21.5 3.5 2.8 10.7c-.8.3-.8 1.4 0 1.7l4.6 1.6 1.8 5.6c.2.7 1.1.9 1.6.4l2.7-2.6 4.7 3.4c.7.5 1.7.1 1.9-.7l3-15.1c.2-.9-.7-1.7-1.6-1.5Z"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value tabular" id="tgKpiActiveBots"><%= runningBots %> / <%= bots.length %></div>
+      <span class="kpi-delta mono">Aktif</span>
+    </div>
+    <div class="kpi-foot mono">Multi-Bot MTProto 2.0 &amp; Bot API</div>
+  </article>
+
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">TL-Schema Layer</span>
+      <span class="kpi-icon kpi-icon-secondary" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value tabular" id="tgKpiLayer">L<%= schemaStats.layer %></div>
+      <span class="kpi-delta mono tabular"><%= schemaStats.counts.totalMethods %> RPC</span>
+    </div>
+    <div class="kpi-foot mono tabular" id="tgKpiSchemaCounts"><%= schemaStats.counts.apiConstructors %> Constructors &middot; <%= schemaStats.counts.namespaces %> NS</div>
+  </article>
+
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Batas Transfer File</span>
+      <span class="kpi-icon kpi-icon-success" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value tabular">2 GB</div>
+      <span class="kpi-delta mono">Chunked</span>
+    </div>
+    <div class="kpi-foot mono">saveFilePart / saveBigFilePart</div>
+  </article>
+
+  <article class="panel bento-card kpi-card">
+    <div class="kpi-head">
+      <span class="kpi-label">Server Alerting</span>
+      <span class="kpi-icon kpi-icon-plum" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" id="tgKpiAlertsState"><%= alertConfig.enabled ? 'Aktif' : 'Nonaktif' %></div>
+      <span class="kpi-delta mono tabular">CPU <%= alertConfig.cpuThreshold %>%</span>
+    </div>
+    <div class="kpi-foot mono tabular">RAM <%= alertConfig.ramThreshold %>% &middot; Disk <%= alertConfig.storageThreshold %>%</div>
+  </article>
+</section>
+
+<!-- Workspace Navigation Tabs & Active Bot Selector -->
+<div class="page-toolbar">
+  <div class="toolbar-left">
+    <div class="filter-tabs" id="tgWorkspaceTabs" role="tablist" aria-label="Bagian Integrasi Telegram Bot">
+      <button type="button" class="filter-tab active" data-tg-tab="bots" role="tab" aria-selected="true" aria-controls="tgTabBots">
+        <span>Bot &amp; Koneksi</span>
+        <span class="filter-count tabular" id="tgTabCountBots"><%= bots.length %></span>
+      </button>
+      <button type="button" class="filter-tab" data-tg-tab="studio" role="tab" aria-selected="false" aria-controls="tgTabStudio">
+        <span>Studio &amp; Admin</span>
+      </button>
+      <button type="button" class="filter-tab" data-tg-tab="schema" role="tab" aria-selected="false" aria-controls="tgTabSchema">
+        <span>TL-Schema &amp; RPC</span>
+        <span class="filter-count tabular"><%= schemaStats.counts.totalMethods %></span>
+      </button>
+      <button type="button" class="filter-tab" data-tg-tab="automation" role="tab" aria-selected="false" aria-controls="tgTabAutomation">
+        <span>Updates, Peers &amp; Rules</span>
+      </button>
+      <button type="button" class="filter-tab" data-tg-tab="alerts" role="tab" aria-selected="false" aria-controls="tgTabAlerts">
+        <span>Alerts &amp; Tools</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="toolbar-right">
+    <label class="sr-only" for="tgActiveBotSelect">Pilih Bot Aktif</label>
+    <select class="select-field select-compact tg-inline-select" id="tgActiveBotSelect" aria-label="Pilih Bot Telegram Aktif">
+      <% if (bots.length === 0) { %>
+        <option value="">Belum ada bot terdaftar</option>
+      <% } else { %>
+        <% bots.forEach((b) => { %>
+          <option value="<%= b.id %>" <%= b.id === activeBotId ? 'selected' : '' %>>
+            <%= b.display_name %> (<%= b.protocol === 'mtproto' ? 'MTProto DC' + b.dc_id : 'Bot API' %> &middot; <%= b.status %>)
+          </option>
+        <% }) %>
+      <% } %>
+    </select>
+    <button type="button" class="btn btn-tonal btn-sm" id="tgSyncSchemaBtn" title="Unduh schema terbaru dari core.telegram.org/schema/json">
+      Sync Layer <%= schemaStats.layer %>
+    </button>
+  </div>
+</div>
+
+<!-- =========================================================================
+     TAB 1: BOTS & MTPROTO 2.0 / BOT API CONNECTIONS
+     ========================================================================= -->
+<section class="tg-tab-panel" id="tgTabBots" role="tabpanel">
+  <div class="bento-grid">
+    <div class="panel bento-card bento-span-5">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="tgBotFormTitle">Tambah Telegram Bot</h2>
+          <div class="panel-subtitle">Mendukung MTProto 2.0 Native (Layer <%= schemaStats.layer %>) &amp; HTTP Bot API</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs is-hidden" id="tgCancelEditBotBtn">Batal Edit</button>
+      </div>
+      <div class="panel-body">
+        <form id="tgBotForm" class="form-stack">
+          <input type="hidden" id="tgEditBotId" value="" />
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tgBotName">Slug Bot</label>
+              <input class="input-field mono" id="tgBotName" name="name" required placeholder="nusaserver-bot" pattern="[a-zA-Z0-9-_]{2,40}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgBotDisplayName">Nama Tampilan</label>
+              <input class="input-field" id="tgBotDisplayName" name="displayName" placeholder="Bot Kontrol NusaServer" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tgBotProtocol">Protokol Engine</label>
+              <select class="select-field" id="tgBotProtocol" name="protocol">
+                <option value="mtproto">MTProto 2.0 Native (Full Schema Layer <%= schemaStats.layer %>)</option>
+                <option value="bot-api">HTTP Bot API (Long-Polling / Webhook)</option>
+              </select>
+            </div>
+            <div class="form-group" id="tgDcGroup">
+              <label class="form-label" for="tgBotDc">Data Center Awal</label>
+              <select class="select-field" id="tgBotDc" name="dcId">
+                <% prodDcs.forEach((dc) => { %>
+                  <option value="<%= dc.id %>" <%= dc.id === 2 ? 'selected' : '' %>><%= dc.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid" id="tgMtprotoCredsGroup">
+            <div class="form-group">
+              <label class="form-label" for="tgBotApiId">API ID (<a href="https://my.telegram.org" target="_blank" rel="noopener noreferrer">my.telegram.org</a>)</label>
+              <input class="input-field mono tabular" id="tgBotApiId" name="apiId" type="number" min="1" placeholder="12345678" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgBotApiHash">API Hash</label>
+              <div class="password-wrap">
+                <input class="input-field mono" id="tgBotApiHash" name="apiHash" type="password" placeholder="32-char hex api_hash" />
+                <button type="button" class="password-toggle" data-toggle-password="tgBotApiHash" aria-label="Tampilkan API Hash">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tgBotToken">Bot Token (@BotFather)</label>
+            <div class="password-wrap">
+              <input class="input-field mono" id="tgBotToken" name="botToken" type="password" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" />
+              <button type="button" class="password-toggle" data-toggle-password="tgBotToken" aria-label="Tampilkan Bot Token">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <span class="form-hint">Saat mengedit bot yang sudah ada, kosongkan token/hash jika tidak ingin mengubahnya.</span>
+          </div>
+
+          <div class="form-grid" id="tgTransportGroup">
+            <div class="form-group">
+              <label class="form-label" for="tgBotTransport">MTProto Transport</label>
+              <select class="select-field" id="tgBotTransport" name="transportMode">
+                <option value="intermediate">TCP Intermediate (0xeeeeeeee)</option>
+                <option value="abridged">TCP Abridged (0xef — Tercepat)</option>
+                <option value="padded_intermediate">TCP Padded Intermediate (0xdddddddd)</option>
+                <option value="full">TCP Full (Seqno + CRC32)</option>
+                <option value="obfuscated_intermediate">Obfuscated2 AES-CTR Intermediate</option>
+                <option value="obfuscated_padded">Obfuscated2 AES-CTR Padded</option>
+                <option value="https">HTTPS MTProto Transport (/apiw1)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgProxySecret">MTProxy Secret (Opsional)</label>
+              <input class="input-field mono" id="tgProxySecret" name="proxySecret" placeholder="dd... (16/17-byte hex)" />
+            </div>
+          </div>
+
+          <div class="form-group is-hidden" id="tgApiBaseUrlGroup">
+            <label class="form-label" for="tgApiBaseUrl">Bot API Server URL</label>
+            <input class="input-field mono" id="tgApiBaseUrl" name="apiBaseUrl" value="https://api.telegram.org" placeholder="https://api.telegram.org" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tgAllowedChatIds">Allowed Admin Chat / User IDs (Kontrol Panel)</label>
+            <input class="input-field mono" id="tgAllowedChatIds" name="allowedChatIds" placeholder="123456789, -1001234567890" />
+            <span class="form-hint">Kirim <code class="inline-code">/whoami</code> ke bot untuk melihat Telegram ID Anda.</span>
+          </div>
+
+          <div class="form-stack">
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgControlEnabled" name="controlEnabled" checked />
+              <span>Aktifkan Kontrol Mini-VPS NusaServer (<code class="inline-code">/status</code>, <code class="inline-code">/instances</code>, <code class="inline-code">/files</code>, <code class="inline-code">/tunnels</code>, <code class="inline-code">/rpc</code>)</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgAutoStart" name="autoStart" />
+              <span>Auto-start bot saat NusaServer dijalankan</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgTestMode" name="testMode" />
+              <span>Gunakan Telegram Test DC (khusus bot dari lingkungan Test Telegram — <strong>biarkan nonaktif</strong> untuk token @BotFather reguler)</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgAllowShellExec" name="allowShellExec" />
+              <span>Izinkan perintah <code class="inline-code">/exec</code> shell Debian untuk Admin terotorisasi</span>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="tgBotSubmitBtn">Simpan Konfigurasi Bot</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel bento-card bento-span-7">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Daftar Bot Telegram</h2>
+          <div class="panel-subtitle">Auth Key 2048-bit persisten SQLite &amp; telemetri Socket.io real-time</div>
+        </div>
+        <span class="tag tabular" id="tgBotsCountTag"><%= bots.length %> Terdaftar</span>
+      </div>
+      <div class="panel-body">
+        <div id="tgBotsList" class="form-stack">
+          <% if (bots.length === 0) { %>
+            <div class="empty-state">
+              <div class="empty-state-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21.5 3.5 2.8 10.7c-.8.3-.8 1.4 0 1.7l4.6 1.6 1.8 5.6c.2.7 1.1.9 1.6.4l2.7-2.6 4.7 3.4c.7.5 1.7.1 1.9-.7l3-15.1c.2-.9-.7-1.7-1.6-1.5Z"/></svg>
+              </div>
+              <h3 class="empty-state-title">Belum ada Telegram Bot</h3>
+              <p class="empty-state-desc">Tambahkan bot pertama Anda di formulir kiri menggunakan Bot Token dari @BotFather (dan API ID/Hash untuk mode MTProto 2.0 penuh).</p>
+            </div>
+          <% } %>
+
+          <% bots.forEach((b) => {
+            const isRunning = b.status === 'running';
+          %>
+            <article class="tg-bot-card" data-bot-id="<%= b.id %>">
+              <div class="tunnel-head">
+                <div class="toolbar-left">
+                  <strong class="mono"><%= b.display_name %></strong>
+                  <span class="tag mono"><%= b.protocol === 'mtproto' ? 'MTProto L' + schemaStats.layer + ' · DC' + b.dc_id : 'HTTP Bot API' %></span>
+                  <% if (b.bot_username) { %>
+                    <span class="tag mono">@<%= b.bot_username %></span>
+                  <% } %>
+                </div>
+                <span class="status-badge status-<%= isRunning ? 'running' : (b.status === 'error' ? 'errored' : 'stopped') %>">
+                  <span class="status-dot"></span><%= b.status %>
+                </span>
+              </div>
+
+              <div class="tg-meta-row">
+                <span class="subtle-text mono">Slug: <%= b.name %></span>
+                <span class="subtle-text mono">Transport: <%= b.transport_mode %></span>
+                <% if (b.bot_user_id) { %><span class="subtle-text mono tabular">Bot ID: <%= b.bot_user_id %></span><% } %>
+                <% if (b.runtime && b.runtime.authKeyIdHex) { %><span class="subtle-text mono">Key: <%= b.runtime.authKeyIdHex %></span><% } %>
+                <% if (b.control_enabled) { %><span class="tag">VPS Control</span><% } %>
+                <% if (b.test_mode) { %><span class="tag">Test DC</span><% } %>
+                <% if (b.allow_shell_exec) { %><span class="tag">/exec Aktif</span><% } %>
+              </div>
+
+              <% if (b.last_error) { %>
+                <div class="form-error-text mono"><%= b.last_error %></div>
+              <% } %>
+
+              <div class="page-toolbar">
+                <div class="btn-group">
+                  <button type="button" class="btn <%= isRunning ? 'btn-secondary' : 'btn-success' %> btn-xs" data-bot-action="start" data-id="<%= b.id %>">Start</button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-bot-action="restart" data-id="<%= b.id %>">Restart</button>
+                  <button type="button" class="btn <%= isRunning ? 'btn-warning' : 'btn-secondary' %> btn-xs" data-bot-action="stop" data-id="<%= b.id %>">Stop</button>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-tonal btn-xs" data-bot-action="edit" data-id="<%= b.id %>">Edit</button>
+                  <% if (b.protocol === 'mtproto') { %>
+                    <button type="button" class="btn btn-secondary btn-xs" data-bot-action="clear-session" data-id="<%= b.id %>">Reset Key</button>
+                  <% } %>
+                  <button type="button" class="btn btn-danger-ghost btn-xs" data-bot-action="delete" data-id="<%= b.id %>">Hapus</button>
+                </div>
+              </div>
+
+              <div class="tg-log-box" data-bot-logs="<%= b.id %>"><% if (b.logs && b.logs.length) { %><%= b.logs.slice(-6).map(l => `[${l.level}] ${l.message}`).join('\n') %><% } else { %>Siap menerima koneksi MTProto 2.0 / Bot API...<% } %></div>
+            </article>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================================
+     TAB 2: MESSAGING, MEDIA (2GB), INTERACTIVE, COMMANDS, CHAT ADMIN & STARS
+     ========================================================================= -->
+<section class="tg-tab-panel is-hidden" id="tgTabStudio" role="tabpanel">
+  <div class="bento-grid">
+    <!-- Left Column: Messaging & 2GB Media Upload -->
+    <div class="form-stack bento-span-6">
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Kirim Pesan Rich Entities &amp; Keyboard</h2>
+            <div class="panel-subtitle">HTML, MarkdownV2, Spoiler, Blockquote, Custom Emoji, Formatted Date &amp; Inline Buttons</div>
+          </div>
+          <button type="button" class="btn btn-tonal btn-xs" id="tgPreviewEntitiesBtn">Pratinjau Entities</button>
+        </div>
+        <div class="panel-body">
+          <form id="tgSendMessageForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgMsgChatId">Target Chat ID / @username</label>
+                <input class="input-field mono" id="tgMsgChatId" required placeholder="123456789 atau @username" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgMsgParseMode">Parse Mode</label>
+                <select class="select-field" id="tgMsgParseMode">
+                  <option value="HTML">HTML (Layer 225 Entities)</option>
+                  <option value="MarkdownV2">MarkdownV2</option>
+                  <option value="none">Plain Text</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgMsgText">Isi Pesan</label>
+              <textarea class="textarea-field tg-code-textarea" id="tgMsgText" required placeholder="<b>Halo dari NusaServer!</b>&#10;<blockquote expandable>MTProto 2.0 Layer 225 aktif</blockquote>"></textarea>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgMsgReplyId">Reply Msg ID / Topic Thread</label>
+                <input class="input-field mono tabular" id="tgMsgReplyId" type="number" placeholder="Opsional" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgMsgSchedule">Schedule Unix Time / Effect ID</label>
+                <input class="input-field mono tabular" id="tgMsgSchedule" type="number" placeholder="Opsional (unix timestamp)" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgMsgBusinessId">Business Connection ID (Opsional — Telegram Business Bot)</label>
+              <input class="input-field mono" id="tgMsgBusinessId" placeholder="Kosongkan untuk chat normal" />
+            </div>
+
+            <div class="form-group">
+              <div class="panel-header-plain">
+                <label class="form-label" for="tgMsgReplyMarkup">Reply / Inline Keyboard JSON (Opsional)</label>
+                <button type="button" class="btn btn-ghost btn-xs" id="tgInsertKeyboardSampleBtn">Sisipkan Contoh Tombol</button>
+              </div>
+              <textarea class="textarea-field tg-code-textarea" id="tgMsgReplyMarkup" placeholder='{"inline_keyboard":[[{"text":"Buka Panel","url":"https://core.telegram.org/api"},{"text":"Ping","callback_data":"nusa:status"}]]}'></textarea>
+            </div>
+
+            <div class="tg-meta-row">
+              <label class="toggle-row"><input type="checkbox" class="toggle-input" id="tgMsgSilent" /><span>Silent</span></label>
+              <label class="toggle-row"><input type="checkbox" class="toggle-input" id="tgMsgNoWebpage" /><span>No Preview</span></label>
+              <label class="toggle-row"><input type="checkbox" class="toggle-input" id="tgMsgProtect" /><span>Protect Content</span></label>
+            </div>
+
+            <div id="tgEntityPreviewWrap" class="form-stack is-hidden">
+              <div class="tg-preview-box" id="tgEntityPreviewHtml"></div>
+              <pre class="tg-output-box" id="tgEntityPreviewJson"></pre>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Kirim Pesan</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Kirim Media &amp; File Besar (Hingga 2 GB)</h2>
+            <div class="panel-subtitle">Chunked MTProto <code class="inline-code">saveFilePart</code> / <code class="inline-code">saveBigFilePart</code></div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <form id="tgSendMediaForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgMediaChatId">Target Chat ID / @username</label>
+                <input class="input-field mono" id="tgMediaChatId" required placeholder="123456789 atau @username" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgMediaType">Tipe Media</label>
+                <select class="select-field" id="tgMediaType">
+                  <option value="document">Document / File Umum</option>
+                  <option value="photo">Photo (Gambar)</option>
+                  <option value="video">Video (Streaming)</option>
+                  <option value="audio">Audio / Musik</option>
+                  <option value="voice">Voice Note (.ogg)</option>
+                  <option value="video_note">Video Note (Bulat)</option>
+                  <option value="animation">Animation / GIF</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgMediaFile">Unggah File Lokal</label>
+              <input class="input-field" id="tgMediaFile" type="file" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgMediaUrl">Atau URL Media Eksternal (Opsional)</label>
+              <input class="input-field mono" id="tgMediaUrl" placeholder="https://example.com/image.jpg" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgMediaCaption">Caption (HTML)</label>
+              <input class="input-field" id="tgMediaCaption" placeholder="Keterangan media..." />
+            </div>
+
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgMediaSpoiler" />
+              <span>Efek Spoiler (Blur Media)</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block">Unggah &amp; Kirim Media</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive (Polls/Checklists/Stars/AI Draft), Commands/Profile & Chat Admin -->
+    <div class="form-stack bento-span-6">
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Fitur Interaktif Layer 225</h2>
+            <div class="panel-subtitle">Polls, Quiz, Checklists (Todo), Dice, Location, Contact, Invoice XTR, AI Draft, Reactions</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <form id="tgInteractiveForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgInterChatId">Target Chat ID</label>
+                <input class="input-field mono" id="tgInterChatId" required placeholder="123456789 atau @channel" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgInterKind">Jenis Fitur</label>
+                <select class="select-field" id="tgInterKind">
+                  <option value="poll">Poll / Quiz (inputMediaPoll)</option>
+                  <option value="checklist">Checklist / Todo List (Layer 225)</option>
+                  <option value="dice">Animated Dice (🎲 🎯 🏀 ⚽ 🎳 🎰)</option>
+                  <option value="location">Location / Live GeoLocation</option>
+                  <option value="venue">Venue (Lokasi + Alamat)</option>
+                  <option value="contact">Contact Card</option>
+                  <option value="invoice">Invoice / Telegram Stars (XTR)</option>
+                  <option value="ai_draft">AI Bot Text Draft Stream</option>
+                  <option value="typing">Send Chat Action (Typing / Upload)</option>
+                  <option value="reaction">Send Message Reaction</option>
+                  <option value="pin">Pin Message</option>
+                  <option value="delete">Delete Message</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgInterPayload">Payload JSON (Otomatis disesuaikan per fitur)</label>
+              <textarea class="textarea-field tg-code-textarea" id="tgInterPayload"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Jalankan Aksi Interaktif</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Perintah Bot, Menu Button &amp; Profil (<code class="inline-code">bots.*</code>)</h2>
+            <div class="panel-subtitle">Sinkronkan daftar perintah, tombol menu Mini App &amp; info profil bot</div>
+          </div>
+          <button type="button" class="btn btn-tonal btn-xs" id="tgSyncDefaultCommandsBtn">Sync 16 Perintah NusaServer</button>
+        </div>
+        <div class="panel-body form-stack">
+          <form id="tgBotCommandsForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgCmdScope">BotCommandScope</label>
+                <select class="select-field" id="tgCmdScope">
+                  <option value="default">Default (Semua Chat)</option>
+                  <option value="users">Users (Chat Pribadi)</option>
+                  <option value="chats">Chats (Grup)</option>
+                  <option value="chat_admins">Chat Admins</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgCmdLang">Kode Bahasa (ISO 639-1)</label>
+                <input class="input-field mono" id="tgCmdLang" placeholder="Kosong = global, atau id / en" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgCmdJson">Daftar Commands JSON</label>
+              <textarea class="textarea-field tg-code-textarea" id="tgCmdJson"><%= JSON.stringify(defaultCommands, null, 2) %></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary btn-sm">Simpan Commands</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="tgLoadCommandsBtn">Muat dari Telegram</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="tgResetCommandsBtn">Reset</button>
+            </div>
+          </form>
+
+          <div class="section-divider"></div>
+
+          <form id="tgBotInfoForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgInfoName">Nama Bot</label>
+                <input class="input-field" id="tgInfoName" placeholder="NusaServer Bot" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgMenuType">Menu Button</label>
+                <select class="select-field" id="tgMenuType">
+                  <option value="">Tidak diubah</option>
+                  <option value="default">Default</option>
+                  <option value="commands">Daftar Commands</option>
+                  <option value="webapp">Mini App (WebApp URL)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid is-hidden" id="tgMenuWebAppFields">
+              <div class="form-group">
+                <label class="form-label" for="tgMenuText">Teks Tombol Mini App</label>
+                <input class="input-field" id="tgMenuText" placeholder="Buka Panel" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgMenuUrl">URL HTTPS Mini App</label>
+                <input class="input-field mono" id="tgMenuUrl" placeholder="https://panel.domain.com" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgInfoAbout">About / Bio Singkat</label>
+              <input class="input-field" id="tgInfoAbout" placeholder="Kontrol server Mini-VPS NusaServer via MTProto 2.0" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgInfoDesc">Deskripsi (Halaman Awal Bot)</label>
+              <textarea class="textarea-field" id="tgInfoDesc" rows="2" placeholder="Deskripsi lengkap bot..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Perbarui Profil &amp; Menu Button</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Admin Grup, Channel, Forum &amp; Telegram Stars</h2>
+            <div class="panel-subtitle">Ban, Promote, Invite Links, Join Requests, Forum Topics, Admin Log &amp; Stars XTR</div>
+          </div>
+        </div>
+        <div class="panel-body form-stack">
+          <form id="tgChatAdminForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgAdminAction">Aksi Administrasi / Stars</label>
+                <select class="select-field" id="tgAdminAction">
+                  <option value="getFullChat">Info Lengkap Chat / Channel</option>
+                  <option value="getParticipants">Daftar Anggota Supergroup/Channel</option>
+                  <option value="exportInvite">Buat Invite Link (opsional Join Request)</option>
+                  <option value="approveJoin">Setujui Join Request</option>
+                  <option value="declineJoin">Tolak Join Request</option>
+                  <option value="ban">Ban / Restrict Member</option>
+                  <option value="unban">Unban Member</option>
+                  <option value="promote">Promosikan Admin (+ Tag/Rank)</option>
+                  <option value="createTopic">Buat Forum Topic Baru</option>
+                  <option value="getTopics">Daftar Forum Topics</option>
+                  <option value="getAdminLog">Baca Admin Log (Recent Actions)</option>
+                  <option value="setVerification">Third-Party Verification Badge</option>
+                  <option value="stars:status">Telegram Stars: Cek Saldo (XTR)</option>
+                  <option value="stars:transactions">Telegram Stars: Riwayat Transaksi</option>
+                  <option value="stars:gifts">Telegram Stars: Daftar Star Gifts</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgAdminChatId">Chat / Channel ID</label>
+                <input class="input-field mono" id="tgAdminChatId" placeholder="-1001234567890 atau @channel" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgAdminUserId">User ID (Jika diperlukan)</label>
+                <input class="input-field mono" id="tgAdminUserId" placeholder="123456789" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgAdminPayload">Parameter JSON Tambahan</label>
+                <input class="input-field mono" id="tgAdminPayload" value="{}" placeholder='{"title":"Topic Umum"}' />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Eksekusi Aksi</button>
+          </form>
+          <pre class="tg-output-box" id="tgStudioOutput">Hasil eksekusi Studio &amp; Admin akan tampil di sini...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================================
+     TAB 3: OFFICIAL TL-SCHEMA EXPLORER (LAYER 225) & LIVE RPC CONSOLE
+     ========================================================================= -->
+<section class="tg-tab-panel is-hidden" id="tgTabSchema" role="tabpanel">
+  <div class="bento-grid">
+    <div class="panel bento-card bento-span-5">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">TL-Schema Browser (Layer <%= schemaStats.layer %>)</h2>
+          <div class="panel-subtitle">Semua <%= schemaStats.counts.totalMethods %> methods &amp; <%= schemaStats.counts.totalConstructors %> constructors dari <code class="inline-code">core.telegram.org/schema</code></div>
+        </div>
+      </div>
+      <div class="panel-body form-stack">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="tgSchemaSearch">Cari Method / Constructor / Hex ID</label>
+            <input class="input-field mono" id="tgSchemaSearch" type="search" placeholder="bots.setBotCommands, sendMessage, 0x..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tgSchemaKind">Tipe Definisi</label>
+            <select class="select-field" id="tgSchemaKind">
+              <option value="method">Methods (RPC — <%= schemaStats.counts.totalMethods %>)</option>
+              <option value="constructor">Constructors (Types — <%= schemaStats.counts.totalConstructors %>)</option>
+              <option value="all">Semua (<%= schemaStats.counts.total %>)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tgSchemaNamespace">Namespace (<%= schemaStats.counts.namespaces %>)</label>
+          <select class="select-field mono" id="tgSchemaNamespace">
+            <option value="">Semua Namespace</option>
+            <% schemaStats.namespaces.forEach((ns) => { %>
+              <option value="<%= ns.namespace %>"><%= ns.namespace %> (<%= ns.methods %> methods, <%= ns.constructors %> types)</option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="tg-schema-list" id="tgSchemaList" role="listbox" aria-label="Daftar definisi TL Schema"></div>
+
+        <div class="page-toolbar">
+          <span class="subtle-text mono tabular" id="tgSchemaPagerInfo">Memuat schema...</span>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary btn-xs" id="tgSchemaPrevBtn">Sebelumnya</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="tgSchemaNextBtn">Berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel bento-card bento-span-7">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Live MTProto / Bot API RPC Console</h2>
+          <div class="panel-subtitle">Panggil langsung method apa pun di Layer <%= schemaStats.layer %> tanpa batasan</div>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary btn-xs" id="tgRpcFillRequiredBtn">Template Wajib</button>
+          <button type="button" class="btn btn-tonal btn-xs" id="tgRpcFillFullBtn">Template Lengkap</button>
+        </div>
+      </div>
+      <div class="panel-body form-stack">
+        <div id="tgSchemaInspector" class="tg-bot-card">
+          <div class="tg-schema-head">
+            <span class="tg-schema-name" id="tgInspName">help.getConfig</span>
+            <span class="tag mono" id="tgInspId">0xc4f9186b</span>
+          </div>
+          <pre class="tg-output-box" id="tgInspSignature">Pilih method atau constructor di panel kiri untuk melihat definisi TL, flag bitmask, dan tipe balikan.</pre>
+        </div>
+
+        <form id="tgRpcForm" class="form-stack">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tgRpcMethod">Nama Method TL / Bot API</label>
+              <input class="input-field mono" id="tgRpcMethod" required value="help.getConfig" placeholder="users.getUsers, bots.getBotInfo, messages.sendMessage..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgRpcBusinessId">Business Connection Wrapper (Opsional)</label>
+              <input class="input-field mono" id="tgRpcBusinessId" placeholder="invokeWithBusinessConnection ID" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tgRpcParams">Parameter JSON (BigInt sebagai string, bytes sebagai {"_bytes":"base64:..."})</label>
+            <textarea class="textarea-field tg-code-textarea" id="tgRpcParams">{}</textarea>
+          </div>
+
+          <div class="page-toolbar">
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgRpcWithoutUpdates" />
+              <span>Bungkus dengan <code class="inline-code">invokeWithoutUpdates</code></span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm" id="tgRpcExecuteBtn">Eksekusi RPC</button>
+          </div>
+        </form>
+
+        <div>
+          <div class="panel-header-plain kicker-spaced">
+            <span class="form-label">Respon TL Decoded JSON <span class="subtle-text mono tabular" id="tgRpcTiming"></span></span>
+            <button type="button" class="btn btn-ghost btn-xs" id="tgRpcCopyBtn">Salin JSON</button>
+          </div>
+          <pre class="tg-output-box" id="tgRpcOutput">Siap menjalankan panggilan RPC Layer <%= schemaStats.layer %>...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================================
+     TAB 4: LIVE UPDATES STREAM, PEER DB, AUTOMATION RULES & WEBHOOKS
+     ========================================================================= -->
+<section class="tg-tab-panel is-hidden" id="tgTabAutomation" role="tabpanel">
+  <div class="bento-grid">
+    <!-- Live Updates + Peer DB -->
+    <div class="form-stack bento-span-6">
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Live Updates Stream</h2>
+            <div class="panel-subtitle">Pesan, Callback, Inline Query, Join Request, Business, Polls &amp; Stars real-time</div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary btn-xs" id="tgRefreshUpdatesBtn">Refresh</button>
+            <button type="button" class="btn btn-danger-ghost btn-xs" id="tgClearUpdatesBtn">Bersihkan</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="tg-updates-list" id="tgUpdatesList">
+            <div class="subtle-text">Pilih bot aktif untuk memantau stream updates secara real-time.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Peer Database (Entity &amp; Access Hash Cache)</h2>
+            <div class="panel-subtitle">Penyimpanan otomatis <code class="inline-code">access_hash</code> untuk MTProto API</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-xs" id="tgRefreshPeersBtn">Muat Ulang</button>
+        </div>
+        <div class="panel-body form-stack">
+          <form id="tgResolvePeerForm" class="page-toolbar">
+            <input class="input-field mono" id="tgResolveTarget" required placeholder="@username atau Bot API ID" aria-label="Resolve username Telegram" />
+            <button type="submit" class="btn btn-tonal btn-sm">Resolve Peer</button>
+          </form>
+          <div class="table-scroll-shell">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Daftar Peer Tersimpan">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bot API ID</th>
+                    <th>Tipe</th>
+                    <th>Nama / Username</th>
+                    <th>Access Hash</th>
+                  </tr>
+                </thead>
+                <tbody id="tgPeersTableBody">
+                  <tr><td colspan="4" class="subtle-text">Belum ada peer tersimpan untuk bot ini.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Automation Rules + Bot API Webhook -->
+    <div class="form-stack bento-span-6">
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Aturan Otomasi &amp; Auto-Reply</h2>
+            <div class="panel-subtitle">Trigger command, keyword, regex, callback, atau join request otomatis</div>
+          </div>
+        </div>
+        <div class="panel-body form-stack">
+          <form id="tgRuleForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgRuleName">Nama Aturan</label>
+                <input class="input-field" id="tgRuleName" required placeholder="Auto Welcome / Approve Join" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgRuleTrigger">Trigger</label>
+                <select class="select-field" id="tgRuleTrigger">
+                  <option value="command">Command (/kata)</option>
+                  <option value="keyword">Keyword (mengandung teks)</option>
+                  <option value="regex">Regex Pattern</option>
+                  <option value="callback">Callback Data Prefix</option>
+                  <option value="join_request">Chat Join Request</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgRulePattern">Pattern / Kata Kunci</label>
+                <input class="input-field mono" id="tgRulePattern" placeholder="/info atau halo" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgRuleAction">Aksi</label>
+                <select class="select-field" id="tgRuleAction">
+                  <option value="reply_text">Balas Pesan Teks (HTML)</option>
+                  <option value="reply_keyboard">Balas Pesan + Inline Keyboard</option>
+                  <option value="approve_join">Setujui Join Request Otomatis</option>
+                  <option value="forward_webhook">Teruskan ke Webhook HTTP</option>
+                  <option value="run_rpc">Jalankan MTProto RPC</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tgRulePayload">Payload Aksi JSON</label>
+              <textarea class="textarea-field tg-code-textarea" id="tgRulePayload">{"text":"<b>Halo!</b> Pesan Anda dari chat <code>{{chat_id}}</code> diterima."}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-sm">Tambah Aturan Otomasi</button>
+          </form>
+
+          <div class="section-divider"></div>
+          <div class="form-stack" id="tgRulesList">
+            <div class="subtle-text">Belum ada aturan otomasi untuk bot ini.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Webhook HTTP Receiver (Mode Bot API)</h2>
+            <div class="panel-subtitle">Integrasi dengan Public Tunnel NusaServer + verifikasi Secret Token</div>
+          </div>
+        </div>
+        <div class="panel-body form-stack">
+          <div class="form-group">
+            <label class="form-label" for="tgWebhookUrl">URL HTTPS Publik Webhook</label>
+            <input class="input-field mono" id="tgWebhookUrl" placeholder="https://your-tunnel.trycloudflare.com/api/telegram/webhook/1" />
+            <% const activeTunnel = tunnels.find((t) => t.status === 'running' && t.public_url); %>
+            <% if (activeTunnel) { %>
+              <span class="form-hint">Tunnel aktif terdeteksi: <code class="inline-code"><%= activeTunnel.public_url %>/api/telegram/webhook/&lt;bot_id&gt;</code></span>
+            <% } else { %>
+              <span class="form-hint">Jalankan <a href="/tunnels">Public Tunnel</a> untuk memperoleh URL HTTPS publik tanpa port forwarding.</span>
+            <% } %>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-primary btn-sm" id="tgSetWebhookBtn">Set Webhook</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="tgInfoWebhookBtn">Cek Info</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="tgDeleteWebhookBtn">Hapus Webhook</button>
+          </div>
+          <pre class="tg-output-box" id="tgWebhookOutput">Mode MTProto 2.0 menggunakan push TCP langsung tanpa memerlukan Webhook.</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================================
+     TAB 5: SERVER ALERTING & TELEGRAM PROTOCOL DEVELOPER TOOLS
+     ========================================================================= -->
+<section class="tg-tab-panel is-hidden" id="tgTabAlerts" role="tabpanel">
+  <div class="bento-grid">
+    <div class="panel bento-card bento-span-6">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Alert Otomatis Server ke Telegram</h2>
+          <div class="panel-subtitle">Notifikasi proaktif saat CPU, RAM, atau Disk melewati ambang batas</div>
+        </div>
+        <button type="button" class="btn btn-tonal btn-xs" id="tgTestAlertBtn">Kirim Alert Uji</button>
+      </div>
+      <div class="panel-body">
+        <form id="tgAlertConfigForm" class="form-stack">
+          <label class="toggle-row">
+            <input type="checkbox" class="toggle-input" id="tgAlertEnabled" <%= alertConfig.enabled ? 'checked' : '' %> />
+            <span>Aktifkan Pengiriman Alert Server Otomatis</span>
+          </label>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tgAlertBotId">Bot Pengirim Alert</label>
+              <select class="select-field" id="tgAlertBotId">
+                <option value="">-- Pilih Bot --</option>
+                <% bots.forEach((b) => { %>
+                  <option value="<%= b.id %>" <%= Number(alertConfig.botId) === b.id ? 'selected' : '' %>><%= b.display_name %> (<%= b.name %>)</option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgAlertCooldown">Cooldown Antar Alert (Detik)</label>
+              <input class="input-field mono tabular" id="tgAlertCooldown" type="number" min="15" max="86400" value="<%= alertConfig.cooldownSeconds %>" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tgAlertChatIds">Chat ID Tujuan Alert (pisahkan dengan koma)</label>
+            <input class="input-field mono" id="tgAlertChatIds" value="<%= alertConfig.chatIds %>" placeholder="Kosongkan untuk menggunakan Allowed Chat IDs bot" />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tgAlertCpu">Ambang Batas CPU (%)</label>
+              <input class="input-field mono tabular" id="tgAlertCpu" type="number" min="10" max="100" value="<%= alertConfig.cpuThreshold %>" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgAlertRam">Ambang Batas RAM (%)</label>
+              <input class="input-field mono tabular" id="tgAlertRam" type="number" min="10" max="100" value="<%= alertConfig.ramThreshold %>" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="tgAlertStorage">Ambang Batas Storage (%)</label>
+            <input class="input-field mono tabular" id="tgAlertStorage" type="number" min="10" max="100" value="<%= alertConfig.storageThreshold %>" />
+          </div>
+
+          <div class="form-stack">
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgAlertTunnelUrl" <%= alertConfig.alertOnTunnelUrl ? 'checked' : '' %> />
+              <span>Kirim URL HTTPS Public Tunnel otomatis saat aktif</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgAlertLoginFail" <%= alertConfig.alertOnLoginFail ? 'checked' : '' %> />
+              <span>Peringatan keamanan saat percobaan login panel gagal</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" class="toggle-input" id="tgAlertInstanceCrash" <%= alertConfig.alertOnInstanceCrash ? 'checked' : '' %> />
+              <span>Notifikasi saat instance Mini-VPS berhenti mendadak</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Simpan Pengaturan Alert</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="form-stack bento-span-6">
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Konverter Dialog ID (MTProto &harr; Bot API)</h2>
+            <div class="panel-subtitle">Sesuai spesifikasi <code class="inline-code">core.telegram.org/api/bots/ids</code> (User, Chat, Channel, Monoforum, Secret)</div>
+          </div>
+        </div>
+        <div class="panel-body form-stack">
+          <form id="tgIdConverterForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgConvDirection">Arah Konversi</label>
+                <select class="select-field" id="tgConvDirection">
+                  <option value="from_bot_api">Bot API Dialog ID &rarr; MTProto Peer</option>
+                  <option value="to_bot_api">MTProto Peer ID &rarr; Bot API Dialog ID</option>
+                </select>
+              </div>
+              <div class="form-group" id="tgConvPeerTypeGroup">
+                <label class="form-label" for="tgConvPeerType">Tipe Peer (untuk To Bot API)</label>
+                <select class="select-field" id="tgConvPeerType">
+                  <option value="channel">Supergroup / Channel</option>
+                  <option value="user">User</option>
+                  <option value="chat">Basic Group Chat</option>
+                  <option value="monoforum">Monoforum</option>
+                  <option value="secret_chat">Secret Chat</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgConvValue">Nilai ID</label>
+              <input class="input-field mono tabular" id="tgConvValue" required placeholder="-1001234567890" />
+            </div>
+            <button type="submit" class="btn btn-tonal btn-sm">Konversi ID</button>
+          </form>
+          <pre class="tg-output-box" id="tgConvOutput">Masukkan ID untuk mengonversi antar format MTProto dan Bot API.</pre>
+        </div>
+      </div>
+
+      <div class="panel bento-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Validator HMAC Mini App (<code class="inline-code">initData</code>) &amp; Login Widget</h2>
+            <div class="panel-subtitle">Verifikasi tanda tangan kriptografi HMAC-SHA256 resmi Telegram</div>
+          </div>
+        </div>
+        <div class="panel-body form-stack">
+          <form id="tgVerifyWebAppForm" class="form-stack">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="tgVerifyMode">Jenis Payload</label>
+                <select class="select-field" id="tgVerifyMode">
+                  <option value="webapp">Telegram Mini App initData</option>
+                  <option value="login_widget">Telegram Login Widget JSON</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tgVerifyToken">Bot Token</label>
+                <input class="input-field mono" id="tgVerifyToken" type="password" required placeholder="123456:ABC..." />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tgVerifyData">initData Querystring atau Login JSON</label>
+              <textarea class="textarea-field tg-code-textarea" id="tgVerifyData" required placeholder="query_id=...&user=...&auth_date=...&hash=..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-tonal btn-sm">Verifikasi Tanda Tangan HMAC</button>
+          </form>
+          <pre class="tg-output-box" id="tgVerifyOutput">Hasil validasi HMAC-SHA256 akan ditampilkan di sini.</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="initialTelegramBots" type="application/json"><%- JSON.stringify(bots) %></script>
+<script id="initialTelegramCommands" type="application/json"><%- JSON.stringify(defaultCommands) %></script>

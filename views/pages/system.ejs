@@ -1,0 +1,128 @@
+<section class="grid-2">
+  <!-- Android Wake-Lock & Battery Optimization -->
+  <div class="panel bento-card">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Android &amp; Termux Wake-Lock</h2>
+        <div class="panel-subtitle">Pertahankan proot-distro Debian &amp; PM2 tetap aktif saat layar mati</div>
+      </div>
+      <span class="status-badge <%= androidStatus.wakeLockState === 'active' ? 'status-running' : 'status-warning' %>" id="wakeLockBadge">
+        <span class="status-dot"></span>
+        <%= androidStatus.wakeLockState %>
+      </span>
+    </div>
+
+    <div class="panel-body form-stack">
+      <div class="wakelock-strip">
+        <div class="wakelock-copy">
+          <div class="wakelock-title">Kontrol Wake-Lock</div>
+          <div class="wakelock-desc" id="wakeLockMessage">
+            Binary di proot: <code class="inline-code"><%= androidStatus.wakeLockToolAvailable ? androidStatus.wakeLockToolPath : 'Jalankan di Termux host' %></code>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn btn-primary btn-sm" id="acquireWakeLockBtn">Aktifkan</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="releaseWakeLockBtn">Lepaskan</button>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div>
+        <div class="kicker kicker-spaced">Checklist Anti-Sleep Android</div>
+        <label class="toggle-row">
+          <input type="checkbox" class="toggle-input" id="batteryConfirmCheckbox" <%= androidStatus.batteryIgnoredConfirmed ? 'checked' : '' %> />
+          <span>Saya sudah menonaktifkan Optimasi Baterai (<em>Unrestricted / Don't optimize</em>) untuk <strong>Termux</strong> dan <strong>Termux:Boot</strong> di Pengaturan Android.</span>
+        </label>
+        <ol class="steps-list">
+          <li>Jalankan <code class="inline-code">termux-wake-lock</code> di Termux sebelum masuk ke Debian.</li>
+          <li>Buka <em>Settings &rarr; Apps &rarr; Termux &rarr; Battery &rarr; Unrestricted</em>.</li>
+          <li>Kunci aplikasi Termux di layar <em>Recent Apps</em> agar tidak dihentikan OEM RAM killer.</li>
+        </ol>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div>
+        <div class="panel-header-plain kicker-spaced">
+          <div>
+            <div class="form-label">Skrip Autostart Termux:Boot</div>
+            <div class="subtle-text mono">~/.termux/boot/start-nusaserver.sh</div>
+          </div>
+          <button type="button" class="btn btn-tonal btn-xs" id="copyBootScriptBtn">Salin Skrip</button>
+        </div>
+        <pre class="code-block" id="bootScriptCode"><%= androidStatus.bootScript %></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security & Audit Column -->
+  <div class="form-stack">
+    <div class="panel bento-card" id="security-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Keamanan Akun Panel</h2>
+          <div class="panel-subtitle">Hash <code class="inline-code">bcryptjs</code> &amp; sesi persisten SQLite</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form id="credentialsForm" class="form-stack">
+          <div class="form-group">
+            <label class="form-label" for="credUsername">Username Admin</label>
+            <input class="input-field" id="credUsername" name="newUsername" value="<%= user.username %>" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="credCurrentPassword">Password Saat Ini</label>
+            <div class="password-wrap">
+              <input class="input-field" id="credCurrentPassword" name="currentPassword" type="password" required placeholder="Masukkan password saat ini" />
+              <button type="button" class="password-toggle" data-toggle-password="credCurrentPassword" aria-label="Tampilkan password saat ini">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="credNewPassword">Password Baru (minimal 6 karakter)</label>
+            <div class="password-wrap">
+              <input class="input-field" id="credNewPassword" name="newPassword" type="password" minlength="6" required placeholder="Buat password baru yang kuat" />
+              <button type="button" class="password-toggle" data-toggle-password="credNewPassword" aria-label="Tampilkan password baru">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Perbarui Kredensial</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel bento-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Log Audit &amp; Aktivitas</h2>
+          <div class="panel-subtitle">20 kejadian terbaru pada panel</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="timeline-list audit-scroll">
+          <% if (recentActivity.length === 0) { %>
+            <div class="subtle-text">Belum ada catatan aktivitas.</div>
+          <% } else { %>
+            <% recentActivity.forEach((act) => { %>
+              <div class="timeline-item">
+                <div class="timeline-main">
+                  <span class="timeline-cat"><%= act.category %></span>
+                  <span class="timeline-msg"><%= act.message %></span>
+                </div>
+                <span class="timeline-time"><%= act.created_at %></span>
+              </div>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

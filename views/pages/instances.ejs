@@ -1,0 +1,186 @@
+<%
+  const runningCount = instances.filter((i) => i.status === 'running' || i.status === 'online').length;
+  const stoppedCount = instances.length - runningCount;
+%>
+
+<div class="page-toolbar">
+  <div class="toolbar-left">
+    <div class="filter-tabs" id="instanceFilterTabs" role="tablist" aria-label="Filter status instance">
+      <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">
+        <span>Semua</span>
+        <span class="filter-count" id="countAll"><%= instances.length %></span>
+      </button>
+      <button type="button" class="filter-tab" data-filter="running" role="tab" aria-selected="false">
+        <span>Running</span>
+        <span class="filter-count" id="countRunning"><%= runningCount %></span>
+      </button>
+      <button type="button" class="filter-tab" data-filter="stopped" role="tab" aria-selected="false">
+        <span>Stopped</span>
+        <span class="filter-count" id="countStopped"><%= stoppedCount %></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="toolbar-right">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" id="instanceSearchInput" class="input-field" placeholder="Cari nama atau runtime..." aria-label="Cari instance" />
+    </div>
+    <button type="button" class="btn btn-primary" id="openCreateModalBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Buat Instance</span>
+    </button>
+  </div>
+</div>
+
+<section class="grid-instances" id="instancesGrid">
+  <% if (instances.length === 0) { %>
+    <div class="panel bento-card grid-span-full">
+      <div class="empty-state">
+        <div class="empty-state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="7" rx="1.5"/><rect x="2" y="13" width="20" height="7" rx="1.5"/></svg>
+        </div>
+        <h3 class="empty-state-title">Belum ada instance terdaftar</h3>
+        <p class="empty-state-desc">Buat lingkungan terisolasi di <code class="inline-code">/instances/&lt;nama&gt;</code> dengan alokasi port otomatis dan kontrol PM2.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="emptyCreateInstanceBtn">Buat Instance Pertama</button>
+      </div>
+    </div>
+  <% } %>
+
+  <% instances.forEach((inst) => {
+    const isRunning = inst.status === 'running' || inst.status === 'online';
+  %>
+    <article class="panel bento-card instance-card"
+      data-name="<%= inst.name %>"
+      data-status="<%= isRunning ? 'running' : 'stopped' %>"
+      data-search="<%= (inst.name + ' ' + inst.display_name + ' ' + inst.runtime + ' ' + (inst.port || '')).toLowerCase() %>">
+
+      <div class="instance-card-top">
+        <div class="instance-ident">
+          <a href="/instances/<%= inst.name %>" class="instance-title-link"><%= inst.display_name %></a>
+          <div class="instance-slug mono"><%= inst.name %></div>
+        </div>
+        <span class="status-badge status-<%= inst.status %>" data-role="status-badge">
+          <span class="status-dot"></span>
+          <span data-role="status-text"><%= inst.status %></span>
+        </span>
+      </div>
+
+      <% if (inst.description) { %>
+        <p class="instance-desc"><%= inst.description %></p>
+      <% } %>
+
+      <div class="instance-meta-bar">
+        <span class="tag mono"><%= inst.runtime %></span>
+        <span class="tag mono"><%= inst.entry_script %></span>
+        <% if (inst.port) { %>
+          <button type="button" class="tag tag-copyable mono tabular" data-copy-text="http://localhost:<%= inst.port %>" title="Salin URL lokal :<%= inst.port %>">:<%= inst.port %></button>
+        <% } %>
+        <span class="instance-stat-inline" data-role="proc-stats">
+          CPU <%= inst.metrics.cpu %>% &middot; <%= inst.metrics.memoryMb %> MB
+        </span>
+      </div>
+
+      <div class="instance-card-footer">
+        <div class="btn-group" role="group" aria-label="Kontrol proses <%= inst.name %>">
+          <button type="button" class="btn <%= isRunning ? 'btn-secondary' : 'btn-success' %> btn-xs" data-action="start" data-name="<%= inst.name %>">Start</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="restart" data-name="<%= inst.name %>">Restart</button>
+          <button type="button" class="btn <%= isRunning ? 'btn-danger' : 'btn-secondary' %> btn-xs" data-action="stop" data-name="<%= inst.name %>">Stop</button>
+        </div>
+
+        <div class="instance-actions-right">
+          <a href="/instances/<%= inst.name %>" class="btn btn-tonal btn-xs">Console</a>
+          <a href="/files?instance=<%= inst.name %>" class="btn btn-secondary btn-xs">Files</a>
+          <button type="button" class="btn btn-danger-ghost btn-icon btn-xs" data-action="delete" data-name="<%= inst.name %>" title="Hapus instance" aria-label="Hapus <%= inst.name %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+    </article>
+  <% }) %>
+</section>
+
+<div class="panel bento-card is-hidden" id="instancesEmptyFilter">
+  <div class="empty-state">
+    <h3 class="empty-state-title">Tidak ada instance yang cocok</h3>
+    <p class="empty-state-desc">Coba ubah kata kunci pencarian atau filter status di atas.</p>
+  </div>
+</div>
+
+<!-- Create Instance Modal -->
+<div class="modal-backdrop" id="createInstanceModal" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 class="modal-title" id="createModalTitle">Buat Instance Baru</h2>
+        <div class="panel-subtitle">Folder terisolasi di <code class="inline-code">/instances/&lt;slug&gt;</code> &amp; dikelola PM2.</div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closeCreateModalBtn" aria-label="Tutup modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="createInstanceForm" class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="instName">Nama Slug (Folder)</label>
+        <input class="input-field mono" id="instName" name="name" required placeholder="api-toko" pattern="[a-zA-Z0-9-_]{2,40}" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="instDisplayName">Nama Tampilan</label>
+        <input class="input-field" id="instDisplayName" name="displayName" placeholder="API Toko Online" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="instTemplate">Template Starter</label>
+        <select class="select-field" id="instTemplate" name="template">
+          <% Object.entries(templates).forEach(([key, tpl]) => { %>
+            <option value="<%= key %>" data-runtime="<%= tpl.runtime %>" data-entry="<%= tpl.entry_script %>"><%= tpl.label %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="instPort">Port (Opsional, 1024-65535)</label>
+        <input class="input-field mono tabular" id="instPort" name="port" type="number" min="1024" max="65535" value="<%= suggestedPort %>" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="instRuntime">Runtime</label>
+        <select class="select-field" id="instRuntime" name="runtime">
+          <option value="node">Node.js</option>
+          <option value="python">Python 3</option>
+          <option value="static">Static HTTP (Node Runner)</option>
+          <option value="bash">Bash Script</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="instEntry">Entry Script / File</label>
+        <input class="input-field mono" id="instEntry" name="entryScript" value="index.js" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="instMaxMem">Batas RAM Restart (MB)</label>
+        <input class="input-field mono tabular" id="instMaxMem" name="maxMemoryMb" type="number" min="32" max="4096" value="256" />
+      </div>
+
+      <div class="form-group form-group-toggle">
+        <label class="toggle-row">
+          <input type="checkbox" class="toggle-input" id="instAutoStart" name="autoStart" checked />
+          <span>Langsung jalankan</span>
+        </label>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label" for="instDesc">Deskripsi (Opsional)</label>
+        <input class="input-field" id="instDesc" name="description" placeholder="Catatan layanan, API, atau worker..." />
+      </div>
+
+      <div class="form-group full form-actions modal-actions-row">
+        <button type="button" class="btn btn-secondary" id="cancelCreateModalBtn">Batal</button>
+        <button type="submit" class="btn btn-primary" id="submitCreateInstanceBtn">Buat Instance</button>
+      </div>
+    </form>
+  </div>
+</div>

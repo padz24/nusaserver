@@ -1,0 +1,311 @@
+(function () {
+  const socket = typeof io !== 'undefined' ? io() : null;
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.remove();
+    }, 3600);
+  }
+
+  async function apiFetch(url, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const response = await fetch(url, { ...options, headers });
+    const contentType = response.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await response.json() : {};
+    if (!response.ok) {
+      throw new Error(data.error || `Request gagal (${response.status})`);
+    }
+    return data;
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = String(text ?? '');
+    return div.innerHTML;
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Disalin ke clipboard.');
+    } catch (_) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Disalin ke clipboard.');
+      } catch (__) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual.', 'error');
+      }
+    }
+  }
+
+  // Accessible In-App Dialog (replaces window.confirm and window.prompt)
+  let dialogResolver = null;
+  let dialogTriggerEl = null;
+
+  function openDialog({
+    mode = 'confirm',
+    title = 'Konfirmasi',
+    description = '',
+    confirmLabel = 'Lanjutkan',
+    confirmVariant = 'btn-primary',
+    inputLabel = '',
+    defaultValue = '',
+    placeholder = '',
+  }) {
+    const backdrop = document.getElementById('nusaDialogBackdrop');
+    if (!backdrop) {
+      if (mode === 'prompt') {
+        return Promise.resolve(window.prompt(description || title, defaultValue));
+      }
+      return Promise.resolve(window.confirm(description || title));
+    }
+
+    dialogTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const titleEl = document.getElementById('nusaDialogTitle');
+    const descEl = document.getElementById('nusaDialogDesc');
+    const inputGroup = document.getElementById('nusaDialogInputGroup');
+    const inputLabelEl = document.getElementById('nusaDialogInputLabel');
+    const inputEl = document.getElementById('nusaDialogInput');
+    const confirmBtn = document.getElementById('nusaDialogConfirm');
+
+    titleEl.textContent = title;
+    descEl.textContent = description;
+    confirmBtn.textContent = confirmLabel;
+    confirmBtn.className = `btn ${confirmVariant} btn-sm`;
+
+    if (mode === 'prompt') {
+      inputGroup.classList.remove('is-hidden');
+      inputLabelEl.textContent = inputLabel || 'Nama';
+      inputEl.value = defaultValue || '';
+      inputEl.placeholder = placeholder || '';
+      inputEl.required = true;
+    } else {
+      inputGroup.classList.add('is-hidden');
+      inputEl.value = '';
+      inputEl.required = false;
+    }
+
+    backdrop.classList.add('open');
+    setTimeout(() => {
+      if (mode === 'prompt') {
+        inputEl.focus();
+        inputEl.select();
+      } else {
+        confirmBtn.focus();
+      }
+    }, 20);
+
+    return new Promise((resolve) => {
+      dialogResolver = { mode, resolve };
+    });
+  }
+
+  function closeDialog(accepted) {
+    const backdrop = document.getElementById('nusaDialogBackdrop');
+    const inputEl = document.getElementById('nusaDialogInput');
+    if (backdrop) backdrop.classList.remove('open');
+    if (dialogTriggerEl && typeof dialogTriggerEl.focus === 'function') {
+      dialogTriggerEl.focus();
+    }
+    dialogTriggerEl = null;
+    if (!dialogResolver) return;
+
+    const { mode, resolve } = dialogResolver;
+    dialogResolver = null;
+    if (mode === 'prompt') {
+      resolve(accepted ? inputEl.value.trim() : null);
+    } else {
+      resolve(Boolean(accepted));
+    }
+  }
+
+  function initDialog() {
+    const backdrop = document.getElementById('nusaDialogBackdrop');
+    const form = document.getElementById('nusaDialogForm');
+    const closeBtn = document.getElementById('nusaDialogClose');
+    const cancelBtn = document.getElementById('nusaDialogCancel');
+    if (!backdrop || !form) return;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      closeDialog(true);
+    });
+    closeBtn?.addEventListener('click', () => closeDialog(false));
+    cancelBtn?.addEventListener('click', () => closeDialog(false));
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeDialog(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.classList.contains('open')) {
+        closeDialog(false);
+      }
+    });
+  }
+
+  function confirmDialog(opts) {
+    return openDialog({ mode: 'confirm', ...opts });
+  }
+
+  function promptDialog(opts) {
+    return openDialog({ mode: 'prompt', ...opts });
+  }
+
+  // Theme Toggle (Aurora Light <-> Aurora Dark)
+  function initThemeToggle() {
+    const btn = document.getElementById('themeToggleBtn');
+    const label = document.getElementById('themeToggleLabel');
+
+    const applyUI = () => {
+      const isSlate = document.documentElement.getAttribute('data-theme') === 'slate';
+      if (label) label.textContent = isSlate ? 'Aurora Light' : 'Aurora Dark';
+      if (btn) btn.setAttribute('aria-pressed', String(isSlate));
+    };
+    applyUI();
+
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const isSlate = document.documentElement.getAttribute('data-theme') === 'slate';
+        if (isSlate) {
+          document.documentElement.removeAttribute('data-theme');
+          localStorage.setItem('nusaserver_theme', 'light');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'slate');
+          localStorage.setItem('nusaserver_theme', 'slate');
+        }
+        applyUI();
+        window.dispatchEvent(new CustomEvent('nusaserver:theme-changed'));
+      });
+    }
+  }
+
+  // Mobile Drawer Toggle
+  function initMobileDrawer() {
+    const btn = document.getElementById('mobileMenuBtn');
+    const rail = document.getElementById('navRail');
+    const overlay = document.getElementById('drawerOverlay');
+    if (!btn || !rail || !overlay) return;
+
+    const setOpen = (isOpen) => {
+      rail.classList.toggle('open', isOpen);
+      overlay.classList.toggle('open', isOpen);
+      btn.setAttribute('aria-expanded', String(isOpen));
+    };
+
+    btn.addEventListener('click', () => setOpen(!rail.classList.contains('open')));
+    overlay.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && rail.classList.contains('open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+
+    const desktopMedia = window.matchMedia('(min-width: 901px)');
+    const handleViewportChange = (e) => {
+      if (e.matches && rail.classList.contains('open')) {
+        setOpen(false);
+      }
+    };
+    if (typeof desktopMedia.addEventListener === 'function') {
+      desktopMedia.addEventListener('change', handleViewportChange);
+    }
+  }
+
+  // Socket.io connection status
+  function initSocketIndicator() {
+    const chip = document.getElementById('socketStatusChip');
+    const text = document.getElementById('socketStatusText');
+    if (!socket || !chip || !text) return;
+
+    const setStatus = (connected) => {
+      chip.classList.toggle('is-connected', connected);
+      chip.classList.toggle('is-disconnected', !connected);
+      text.textContent = connected ? 'Live' : 'Terputus';
+    };
+
+    if (socket.connected) setStatus(true);
+    socket.on('connect', () => setStatus(true));
+    socket.on('disconnect', () => setStatus(false));
+  }
+
+  // Password visibility toggles
+  function initPasswordToggles() {
+    document.body.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-toggle-password]');
+      if (!btn) return;
+      const targetId = btn.getAttribute('data-toggle-password');
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.setAttribute('aria-label', showing ? 'Tampilkan password' : 'Sembunyikan password');
+      btn.innerHTML = showing
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49M1 1l22 22"/></svg>';
+    });
+  }
+
+  // Subtle horizontal scroll-edge indicator for responsive tables
+  function initTableScrollCues() {
+    const shells = document.querySelectorAll('.table-scroll-shell');
+    shells.forEach((shell) => {
+      const wrap = shell.querySelector('.table-wrap');
+      if (!wrap) return;
+      const sync = () => {
+        const hasMoreRight = wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft > 4;
+        shell.classList.toggle('has-scroll-right', hasMoreRight);
+      };
+      sync();
+      wrap.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync, { passive: true });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initDialog();
+    initThemeToggle();
+    initMobileDrawer();
+    initSocketIndicator();
+    initPasswordToggles();
+    initTableScrollCues();
+
+    document.body.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('[data-copy-text]');
+      if (copyBtn) {
+        copyText(copyBtn.getAttribute('data-copy-text'));
+        return;
+      }
+      const tabBtn = e.target.closest('.filter-tab');
+      if (tabBtn && typeof tabBtn.scrollIntoView === 'function') {
+        tabBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    });
+  });
+
+  window.NusaApp = {
+    socket,
+    apiFetch,
+    showToast,
+    copyText,
+    escapeHtml,
+    confirm: confirmDialog,
+    prompt: promptDialog,
+  };
+})();
