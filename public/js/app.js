@@ -167,32 +167,143 @@
     return openDialog({ mode: 'prompt', ...opts });
   }
 
-  // Theme Toggle (Aurora Light <-> Aurora Dark)
+  // Adaptive Liquid Glass Theme (Auto OS Light Crystal / Dark Obsidian + Manual Toggle)
+  const darkColorSchemeQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  function isDarkTheme() {
+    const explicit = document.documentElement.getAttribute('data-lg-theme');
+    if (explicit === 'dark-obsidian') return true;
+    if (explicit === 'light-crystal') return false;
+    return Boolean(darkColorSchemeQuery && darkColorSchemeQuery.matches);
+  }
+
   function initThemeToggle() {
     const btn = document.getElementById('themeToggleBtn');
     const label = document.getElementById('themeToggleLabel');
 
     const applyUI = () => {
-      const isSlate = document.documentElement.getAttribute('data-theme') === 'slate';
-      if (label) label.textContent = isSlate ? 'Aurora Light' : 'Aurora Dark';
-      if (btn) btn.setAttribute('aria-pressed', String(isSlate));
+      const dark = isDarkTheme();
+      if (label) label.textContent = dark ? 'Light Crystal' : 'Dark Obsidian';
+      if (btn) btn.setAttribute('aria-pressed', String(dark));
     };
     applyUI();
 
     if (btn) {
       btn.addEventListener('click', () => {
-        const isSlate = document.documentElement.getAttribute('data-theme') === 'slate';
-        if (isSlate) {
-          document.documentElement.removeAttribute('data-theme');
-          localStorage.setItem('nusaserver_theme', 'light');
-        } else {
-          document.documentElement.setAttribute('data-theme', 'slate');
-          localStorage.setItem('nusaserver_theme', 'slate');
-        }
+        const nextTheme = isDarkTheme() ? 'light-crystal' : 'dark-obsidian';
+        document.documentElement.setAttribute('data-lg-theme', nextTheme);
+        localStorage.setItem('nusaserver_theme', nextTheme);
         applyUI();
-        window.dispatchEvent(new CustomEvent('nusaserver:theme-changed'));
+        window.dispatchEvent(new CustomEvent('nusaserver:theme-changed', { detail: { theme: nextTheme } }));
       });
     }
+
+    if (darkColorSchemeQuery && typeof darkColorSchemeQuery.addEventListener === 'function') {
+      darkColorSchemeQuery.addEventListener('change', () => {
+        if (!document.documentElement.hasAttribute('data-lg-theme')) {
+          applyUI();
+          window.dispatchEvent(new CustomEvent('nusaserver:theme-changed', {
+            detail: { theme: isDarkTheme() ? 'dark-obsidian' : 'light-crystal' },
+          }));
+        }
+      });
+    }
+  }
+
+  // Liquid Glass Progressive SVG Lens & Dynamic Specular Pointer Sheen
+  function initLiquidGlassOptics() {
+    const refractiveTargets = document.querySelectorAll('.panel, .console-frame, .fm-workspace, .telemetry-strip');
+    refractiveTargets.forEach((el) => {
+      if (el.parentElement?.closest('.panel, .bento-card')) return;
+      el.classList.add('lg-surface', 'lg-refractive');
+      if (!el.querySelector(':scope > .lg-lens')) {
+        const lens = document.createElement('span');
+        lens.className = 'lg-lens';
+        lens.setAttribute('aria-hidden', 'true');
+        el.prepend(lens);
+      }
+    });
+
+    const interactiveTargets = document.querySelectorAll('.kpi-card, .instance-card, .auth-card, .top-app-bar, .auth-topbar, .lg-interactive');
+    interactiveTargets.forEach((el) => {
+      el.classList.add('lg-interactive');
+      if (!el.querySelector(':scope > .lg-sheen')) {
+        const sheen = document.createElement('span');
+        sheen.className = 'lg-sheen';
+        sheen.setAttribute('aria-hidden', 'true');
+        el.prepend(sheen);
+      }
+    });
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const coarsePointer = window.matchMedia?.('(hover: none)').matches;
+    if (reducedMotion || coarsePointer) return;
+
+    let rafId = 0;
+    let pendingTarget = null;
+    let pendingX = 0;
+    let pendingY = 0;
+
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target instanceof Element ? e.target.closest('.lg-interactive') : null;
+      if (!card) return;
+      pendingTarget = card;
+      pendingX = e.clientX;
+      pendingY = e.clientY;
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (!pendingTarget) return;
+        const rect = pendingTarget.getBoundingClientRect();
+        pendingTarget.style.setProperty('--mx', `${pendingX - rect.left}px`);
+        pendingTarget.style.setProperty('--my', `${pendingY - rect.top}px`);
+      });
+    }, { passive: true });
+  }
+
+  // Fluid Spring Sliding Pill Indicator for Segmented Filter Tabs
+  function initSlidingPillTabs() {
+    const groups = document.querySelectorAll('.filter-tabs');
+    groups.forEach((group) => {
+      if (group.querySelector(':scope > .lg-pill-indicator')) return;
+      const indicator = document.createElement('span');
+      indicator.className = 'lg-pill-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      group.prepend(indicator);
+      group.classList.add('has-pill-indicator');
+
+      const syncIndicator = () => {
+        const activeTab = group.querySelector('.filter-tab.active');
+        if (!activeTab) {
+          indicator.style.opacity = '0';
+          return;
+        }
+        indicator.style.opacity = '';
+        indicator.style.width = `${activeTab.offsetWidth}px`;
+        indicator.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+      };
+
+      syncIndicator();
+      window.requestAnimationFrame(syncIndicator);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncIndicator);
+      }
+
+      group.addEventListener('click', (e) => {
+        if (e.target instanceof Element && e.target.closest('.filter-tab')) {
+          window.requestAnimationFrame(syncIndicator);
+        }
+      });
+
+      if (typeof MutationObserver !== 'undefined') {
+        const observer = new MutationObserver(() => window.requestAnimationFrame(syncIndicator));
+        observer.observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      }
+
+      window.addEventListener('resize', syncIndicator, { passive: true });
+    });
   }
 
   // Mobile Drawer Toggle
@@ -281,6 +392,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     initDialog();
     initThemeToggle();
+    initLiquidGlassOptics();
+    initSlidingPillTabs();
     initMobileDrawer();
     initSocketIndicator();
     initPasswordToggles();
@@ -305,6 +418,7 @@
     showToast,
     copyText,
     escapeHtml,
+    isDarkTheme,
     confirm: confirmDialog,
     prompt: promptDialog,
   };

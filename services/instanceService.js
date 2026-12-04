@@ -30,26 +30,35 @@ const server = http.createServer((req, res) => {
   <meta charset="UTF-8" />
   <title>\${INSTANCE_NAME} — NusaServer Instance</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center;
-      background-color: #C9DFFF;
+    :root { color-scheme: light dark; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background-color: #eef2f7;
       background-image:
-        radial-gradient(ellipse 75% 60% at 10% 10%, rgba(56, 189, 248, 0.72), transparent 60%),
-        radial-gradient(ellipse 70% 60% at 90% 14%, rgba(244, 114, 182, 0.65), transparent 58%),
-        radial-gradient(ellipse 68% 58% at 75% 92%, rgba(167, 139, 250, 0.70), transparent 60%),
-        radial-gradient(ellipse 64% 55% at 18% 88%, rgba(45, 212, 191, 0.58), transparent 58%),
-        linear-gradient(135deg, #DBEAFE 0%, #EDE9FE 38%, #FCE7F3 70%, #CFFAFE 100%);
-      color: #111322; padding: 24px; }
-    .card { padding: 30px 34px; border-radius: 22px; max-width: 460px; width: 100%;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.36));
-      backdrop-filter: blur(22px) saturate(190%); -webkit-backdrop-filter: blur(22px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.66);
-      border-top-color: rgba(255, 255, 255, 0.90); border-left-color: rgba(255, 255, 255, 0.90);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 16px 46px 4px rgba(31, 38, 135, 0.14), 0 4px 18px 2px rgba(24, 86, 255, 0.08); }
-    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
-      background: rgba(226, 252, 239, 0.78); border: 1px solid rgba(7, 202, 107, 0.45); color: #025C30; font-size: 12px; font-weight: 700; }
-    h1 { margin: 14px 0 8px; font-size: 1.4rem; letter-spacing: -0.025em; }
-    p { margin: 0; color: #26213A; font-size: 0.92rem; line-height: 1.55; }
-    code { font-family: ui-monospace, monospace; background: rgba(255, 255, 255, 0.56); border: 1px solid rgba(255, 255, 255, 0.68); padding: 2px 7px; border-radius: 6px; color: #111322; }
+        radial-gradient(ellipse 72% 58% at 12% 8%, rgba(255, 255, 255, 0.92), transparent 62%),
+        radial-gradient(ellipse 68% 54% at 88% 92%, rgba(148, 163, 184, 0.22), transparent 60%),
+        linear-gradient(155deg, #f4f6fa 0%, #e9eef5 52%, #e2e8f0 100%);
+      color: #0b1220; padding: 24px; }
+    .card { position: relative; padding: 32px 34px; border-radius: 30px; max-width: 460px; width: 100%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.44) 52%, rgba(255, 255, 255, 0.30) 100%);
+      -webkit-backdrop-filter: blur(16px) saturate(195%) brightness(1.04); backdrop-filter: blur(16px) saturate(195%) brightness(1.04);
+      box-shadow: 0 20px 46px -12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 1px rgba(15, 23, 42, 0.08); }
+    .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.56) 30%, rgba(15, 23, 42, 0.08) 56%, rgba(255, 255, 255, 0.92));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.34); color: #046c4e; font-size: 12px; font-weight: 700; }
+    h1 { margin: 14px 0 8px; font-size: 1.45rem; letter-spacing: -0.03em; }
+    p { margin: 0; color: #293548; font-size: 0.92rem; line-height: 1.55; }
+    code { font-family: ui-monospace, monospace; background: rgba(15, 23, 42, 0.06); border: 1px solid rgba(15, 23, 42, 0.10); padding: 2px 8px; border-radius: 8px; color: #0b1220; }
+    @media (prefers-color-scheme: dark) {
+      body { background-color: #05070b; background-image: radial-gradient(ellipse 72% 58% at 14% 8%, rgba(148, 163, 184, 0.16), transparent 58%), linear-gradient(155deg, #090c13 0%, #05070b 52%, #0b1018 100%); color: #f8fafc; }
+      .card { background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.03) 100%); box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 1px rgba(0, 0, 0, 0.46); }
+      .card::before { background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.18) 30%, rgba(255, 255, 255, 0.06) 56%, rgba(255, 255, 255, 0.52)); }
+      .badge { background: rgba(16, 185, 129, 0.18); border-color: rgba(134, 239, 172, 0.34); color: #86efac; }
+      p { color: #dce4ef; }
+      code { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: #f8fafc; }
+    }
   </style>
 </head>
 <body>
@@ -142,23 +151,30 @@ if __name__ == "__main__":
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${name} — NusaServer Static Site</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center;
-      background-color: #C9DFFF;
+    :root { color-scheme: light dark; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background-color: #eef2f7;
       background-image:
-        radial-gradient(ellipse 75% 60% at 10% 10%, rgba(56, 189, 248, 0.72), transparent 60%),
-        radial-gradient(ellipse 70% 60% at 90% 14%, rgba(244, 114, 182, 0.65), transparent 58%),
-        radial-gradient(ellipse 68% 58% at 75% 92%, rgba(167, 139, 250, 0.70), transparent 60%),
-        radial-gradient(ellipse 64% 55% at 18% 88%, rgba(45, 212, 191, 0.58), transparent 58%),
-        linear-gradient(135deg, #DBEAFE 0%, #EDE9FE 38%, #FCE7F3 70%, #CFFAFE 100%);
-      color: #111322; padding: 24px; }
-    .card { padding: 30px 34px; border-radius: 22px; max-width: 460px; width: 100%;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.36));
-      backdrop-filter: blur(22px) saturate(190%); -webkit-backdrop-filter: blur(22px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.66);
-      border-top-color: rgba(255, 255, 255, 0.90); border-left-color: rgba(255, 255, 255, 0.90);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 16px 46px 4px rgba(31, 38, 135, 0.14), 0 4px 18px 2px rgba(24, 86, 255, 0.08); }
-    h1 { margin: 0 0 8px; font-size: 1.4rem; letter-spacing: -0.025em; }
-    p { margin: 0; color: #26213A; font-size: 0.92rem; line-height: 1.55; }
+        radial-gradient(ellipse 72% 58% at 12% 8%, rgba(255, 255, 255, 0.92), transparent 62%),
+        radial-gradient(ellipse 68% 54% at 88% 92%, rgba(148, 163, 184, 0.22), transparent 60%),
+        linear-gradient(155deg, #f4f6fa 0%, #e9eef5 52%, #e2e8f0 100%);
+      color: #0b1220; padding: 24px; }
+    .card { position: relative; padding: 32px 34px; border-radius: 30px; max-width: 460px; width: 100%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.44) 52%, rgba(255, 255, 255, 0.30) 100%);
+      -webkit-backdrop-filter: blur(16px) saturate(195%) brightness(1.04); backdrop-filter: blur(16px) saturate(195%) brightness(1.04);
+      box-shadow: 0 20px 46px -12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 1px rgba(15, 23, 42, 0.08); }
+    .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.56) 30%, rgba(15, 23, 42, 0.08) 56%, rgba(255, 255, 255, 0.92));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+    h1 { margin: 0 0 8px; font-size: 1.45rem; letter-spacing: -0.03em; }
+    p { margin: 0; color: #293548; font-size: 0.92rem; line-height: 1.55; }
+    @media (prefers-color-scheme: dark) {
+      body { background-color: #05070b; background-image: radial-gradient(ellipse 72% 58% at 14% 8%, rgba(148, 163, 184, 0.16), transparent 58%), linear-gradient(155deg, #090c13 0%, #05070b 52%, #0b1018 100%); color: #f8fafc; }
+      .card { background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.03) 100%); box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 1px rgba(0, 0, 0, 0.46); }
+      .card::before { background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.18) 30%, rgba(255, 255, 255, 0.06) 56%, rgba(255, 255, 255, 0.52)); }
+      p { color: #dce4ef; }
+    }
   </style>
 </head>
 <body>

@@ -50,10 +50,12 @@
   <% instances.forEach((inst) => {
     const isRunning = inst.status === 'running' || inst.status === 'online';
   %>
-    <article class="panel bento-card instance-card"
+    <article class="panel bento-card instance-card lg-surface lg-refractive lg-interactive"
       data-name="<%= inst.name %>"
       data-status="<%= isRunning ? 'running' : 'stopped' %>"
       data-search="<%= (inst.name + ' ' + inst.display_name + ' ' + inst.runtime + ' ' + (inst.port || '')).toLowerCase() %>">
+      <span class="lg-lens" aria-hidden="true"></span>
+      <span class="lg-sheen" aria-hidden="true"></span>
 
       <div class="instance-card-top">
         <div class="instance-ident">

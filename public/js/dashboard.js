@@ -18,20 +18,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function readChartTheme() {
     const styles = getComputedStyle(document.documentElement);
-    const isSlate = document.documentElement.getAttribute('data-theme') === 'slate';
-    const cpuTop = styles.getPropertyValue('--series-cpu-fill').trim() || (isSlate ? 'rgba(122, 168, 255, 0.28)' : 'rgba(24, 86, 255, 0.24)');
-    const ramTop = styles.getPropertyValue('--series-ram-fill').trim() || (isSlate ? 'rgba(255, 169, 107, 0.26)' : 'rgba(232, 149, 88, 0.28)');
+    const isDark = typeof window.NusaApp?.isDarkTheme === 'function'
+      ? window.NusaApp.isDarkTheme()
+      : document.documentElement.getAttribute('data-lg-theme') === 'dark-obsidian';
+    const cpuTop = styles.getPropertyValue('--series-cpu-fill').trim() || (isDark ? 'rgba(241, 245, 249, 0.22)' : 'rgba(30, 41, 59, 0.20)');
+    const ramTop = styles.getPropertyValue('--series-ram-fill').trim() || (isDark ? 'rgba(148, 163, 184, 0.20)' : 'rgba(100, 116, 139, 0.18)');
     const zeroAlpha = 'rgba(0, 0, 0, 0)';
     return {
-      cpuColor: styles.getPropertyValue('--series-cpu').trim() || '#1856FF',
+      cpuColor: styles.getPropertyValue('--series-cpu').trim() || (isDark ? '#f1f5f9' : '#1e293b'),
       cpuFill: ctx ? makeVerticalFill(ctx, cpuTop, zeroAlpha) : cpuTop,
-      ramColor: styles.getPropertyValue('--series-ram').trim() || '#C45A0E',
+      ramColor: styles.getPropertyValue('--series-ram').trim() || (isDark ? '#94a3b8' : '#64748b'),
       ramFill: ctx ? makeVerticalFill(ctx, ramTop, zeroAlpha) : ramTop,
-      gridColor: styles.getPropertyValue('--chart-grid').trim() || (isSlate ? 'rgba(255, 255, 255, 0.12)' : 'rgba(58, 52, 78, 0.12)'),
-      tickColor: styles.getPropertyValue('--text-muted').trim() || '#3C3654',
-      tooltipBg: styles.getPropertyValue('--chart-tooltip-bg').trim() || (isSlate ? 'rgba(14, 18, 44, 0.92)' : 'rgba(17, 19, 34, 0.90)'),
-      tooltipText: '#FFFFFF',
-      tooltipBorder: styles.getPropertyValue('--chart-tooltip-border').trim() || 'rgba(255, 255, 255, 0.28)',
+      gridColor: styles.getPropertyValue('--chart-grid').trim() || (isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.09)'),
+      tickColor: styles.getPropertyValue('--text-muted').trim() || (isDark ? '#bcc7d8' : '#475569'),
+      tooltipBg: styles.getPropertyValue('--chart-tooltip-bg').trim() || (isDark ? 'rgba(11, 15, 23, 0.94)' : 'rgba(15, 23, 42, 0.92)'),
+      tooltipText: styles.getPropertyValue('--chart-tooltip-text').trim() || '#f8fafc',
+      tooltipBorder: styles.getPropertyValue('--chart-tooltip-border').trim() || 'rgba(255, 255, 255, 0.22)',
     };
   }
 
@@ -70,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
             backgroundColor: t.cpuFill,
             borderWidth: 2,
             fill: true,
-            tension: 0.25,
+            tension: 0.35,
             pointRadius: 0,
             pointHoverRadius: 4,
           },
@@ -80,8 +82,9 @@ document.addEventListener('DOMContentLoaded', () => {
             borderColor: t.ramColor,
             backgroundColor: t.ramFill,
             borderWidth: 2,
+            borderDash: [5, 4],
             fill: true,
-            tension: 0.25,
+            tension: 0.35,
             pointRadius: 0,
             pointHoverRadius: 4,
           },

@@ -1,19 +1,21 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-lg-shape="squircle">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><%= title %> — NusaServer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@200..800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
   <link rel="stylesheet" href="/css/nusaserver.css" />
   <script>
     (function () {
-      var savedTheme = localStorage.getItem('nusaserver_theme') || 'light';
-      if (savedTheme === 'slate') {
-        document.documentElement.setAttribute('data-theme', 'slate');
+      var saved = localStorage.getItem('nusaserver_theme');
+      if (saved === 'dark-obsidian' || saved === 'slate' || saved === 'dark') {
+        document.documentElement.setAttribute('data-lg-theme', 'dark-obsidian');
+      } else if (saved === 'light-crystal' || saved === 'light') {
+        document.documentElement.setAttribute('data-lg-theme', 'light-crystal');
       }
     })();
   </script>

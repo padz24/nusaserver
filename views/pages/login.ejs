@@ -1,18 +1,20 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-lg-shape="squircle">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Masuk — NusaServer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@200..800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/nusaserver.css" />
   <script>
     (function () {
-      var savedTheme = localStorage.getItem('nusaserver_theme') || 'light';
-      if (savedTheme === 'slate') {
-        document.documentElement.setAttribute('data-theme', 'slate');
+      var saved = localStorage.getItem('nusaserver_theme');
+      if (saved === 'dark-obsidian' || saved === 'slate' || saved === 'dark') {
+        document.documentElement.setAttribute('data-lg-theme', 'dark-obsidian');
+      } else if (saved === 'light-crystal' || saved === 'light') {
+        document.documentElement.setAttribute('data-lg-theme', 'light-crystal');
       }
     })();
   </script>
@@ -21,7 +23,9 @@
   <%- include('../partials/ambient-bg') %>
   <a href="#loginForm" class="skip-link">Lewati ke formulir masuk</a>
   <div class="auth-shell">
-    <header class="auth-topbar">
+    <header class="auth-topbar lg-surface lg-refractive lg-interactive">
+      <span class="lg-lens lg-lens-clear" aria-hidden="true"></span>
+      <span class="lg-sheen" aria-hidden="true"></span>
       <div class="top-left">
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -33,15 +37,17 @@
         <span class="brand-title">NusaServer</span>
       </div>
 
-      <button type="button" class="btn btn-secondary btn-sm" id="themeToggleBtn" title="Ganti tema Aurora Light / Aurora Dark" aria-label="Ganti tema tampilan">
+      <button type="button" class="btn btn-secondary btn-sm theme-toggle-btn" id="themeToggleBtn" title="Ganti tema Light Crystal / Dark Obsidian" aria-label="Ganti tema tampilan">
         <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
-        <span class="theme-toggle-label" id="themeToggleLabel">Aurora Dark</span>
+        <span class="theme-toggle-label" id="themeToggleLabel">Dark Obsidian</span>
       </button>
     </header>
 
     <main class="auth-main">
-      <section class="panel bento-card auth-card" aria-labelledby="loginHeading">
+      <section class="panel bento-card auth-card lg-surface lg-refractive lg-interactive" aria-labelledby="loginHeading">
+        <span class="lg-lens" aria-hidden="true"></span>
+        <span class="lg-sheen" aria-hidden="true"></span>
         <div class="auth-header">
           <span class="kicker"><%= hostPlatform && hostPlatform.isWindows ? 'Windows & Cross-Platform Control Plane' : 'Debian PRoot Control Plane' %></span>
           <h1 class="auth-title" id="loginHeading">Masuk ke panel</h1>
