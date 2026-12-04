@@ -530,7 +530,6 @@ nusaserver/
 ├── setup.ps1                      # Installer otomatis native Windows (PowerShell)
 ├── setup.bat                      # Wrapper klik dua kali untuk setup.ps1
 ├── start.bat                      # Launcher cepat Windows (otomatis setup jika perlu)
-├── AGENT.md                       # Referensi karakteristik desain Glassmorphism
 │
 ├── config/
 │   ├── env.js                     # Loader .env & konstanta path (ROOT, DATA, INSTANCES, LOGS)
@@ -849,5 +848,4 @@ Setelah terpasang, restart panel NusaServer dan buka sesi terminal baru.
 ## 15. Dokumentasi Terkait & Lisensi
 
 - **Design System & Aksesibilitas UI:** [docs/glassmorphism-design-system.md](docs/glassmorphism-design-system.md)
-- **Prinsip Desain Glassmorphism:** [AGENT.md](AGENT.md)
 - **Lisensi:** Proyek ini dilisensikan di bawah **MIT License** (lihat `package.json`).
