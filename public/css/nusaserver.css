@@ -1,7 +1,7 @@
 /* ==========================================================================
-   NusaServer — True Glassmorphism Design System (AGENT.md + WCAG 2.2 AA)
+   NusaServer — True Glassmorphism Design System (Aurora + WCAG 2.2 AA)
    --------------------------------------------------------------------------
-   Core Glassmorphism Characteristics (AGENT.md):
+   Core Glassmorphism Characteristics:
    1. Efek Transparansi & Blur Latar Belakang:
       backdrop-filter: blur() saturate() pada lapisan kaca semi-transparan agar
       warna & bentuk latar belakang tetap tembus secara buram namun kontras.

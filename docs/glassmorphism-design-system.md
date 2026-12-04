@@ -1,6 +1,6 @@
 # NusaServer Glassmorphism Design System
 
-> **Design Intent:** Deliver an authentic, high-contrast, multi-layered Glassmorphism interface (`Aurora Light` & `Aurora Dark`) aligned with `AGENT.md` and built on floating Bento cards over a vibrant gradient & abstract-shape canvas while preserving WCAG 2.2 AA accessibility across desktop and mobile viewports.
+> **Design Intent:** Deliver an authentic, high-contrast, multi-layered Glassmorphism interface (`Aurora Light` & `Aurora Dark`) built on floating Bento cards over a vibrant gradient & abstract-shape canvas while preserving WCAG 2.2 AA accessibility across desktop and mobile viewports.
 
 ---
 
@@ -8,7 +8,7 @@
 
 NusaServer provides fast, reliable operational visibility and process control for individuals, teams, and communities running self-hosted Mini-VPS instances (`PM2`, `Debian PRoot`, Web File Manager, Web Terminal, Telegram MTProto 2.0 Bot, and Public Tunnels).
 
-### Core Glassmorphism Characteristics (`AGENT.md`)
+### Core Glassmorphism Characteristics
 1. **Efek Transparansi & Blur Latar Belakang:** Primary glass surfaces (`--glass-bg`, `--glass-bg-sidebar`, `--glass-bg-topbar`, `--glass-bg-console`, `--glass-bg-elevated`) combine translucent alpha stops (`0.38–0.64` Light, `0.50–0.64` Dark) with `backdrop-filter: blur(22px–30px) saturate(190%–200%)` so background colors and silhouettes bleed through softly without sacrificing legibility.
 2. **Garis Tepi Tipis & Terang (Subtle 1px White Border):** Every glass layer is framed by a crisp `1px solid` semi-transparent white border (`rgba(255, 255, 255, 0.64)` Light / `rgba(255, 255, 255, 0.24)` Dark) paired with directional top/left specular light bevels (`--glass-border-bright`) and a `1px` top specular rim sheen (`::before`).
 3. **Hierarki Multi-Lapisan (5-Layer Floating Depth):** Elements float in clear spatial tiers above the backdrop:
@@ -114,7 +114,7 @@ Numeric telemetry (percentages, ports, RAM, uptime, counts) **must** apply `.tab
 - **Do not** use negative-spread pinched shadows (`spread < 0`) on primary floating glass layers.
 - **Do not** hardcode raw hex values in templates or JS chart logic outside CSS tokens.
 
-### Migration Notes (Previous Liquid Light / Obsidian Glass -> `AGENT.md` Aurora Glassmorphism)
+### Migration Notes (Previous Liquid Light / Obsidian Glass -> Aurora Glassmorphism)
 1. **Vibrant Backdrop & Abstract Shapes:** Replaced flat `#EEF2F9` / `#090A11` backgrounds with vibrant multi-stop chromatic gradients + `views/partials/ambient-bg.ejs` (4 organic abstract orbs + 2 geometric prisms) across `layout.ejs`, `login.ejs`, and starter instance templates in `services/instanceService.js`.
 2. **True Translucent Glass:** Lowered card opacity from `0.84` / `0.78` to translucent `0.58 -> 0.38` (Light) and `0.62 -> 0.50` (Dark) with `blur(22px–30px) saturate(190%–200%)` while deepening text ink tokens so WCAG 2.2 AA contrast holds across every orb.
 3. **1px Luminous White Borders:** Removed outer dark hairlines and applied crisp `1px solid` semi-transparent white rims with directional top/left specular light bevels.
@@ -126,7 +126,7 @@ Numeric telemetry (percentages, ports, RAM, uptime, counts) **must** apply `.tab
 
 ## 7. Code Review QA Checklist
 
-- [ ] **All 5 `AGENT.md` characteristics verified:** Translucent `backdrop-filter: blur()`, `1px` semi-transparent white border, 5-layer floating hierarchy, vibrant gradient + abstract shapes backdrop, and wide-spread soft shadows.
+- [ ] **All 5 Glassmorphism characteristics verified:** Translucent `backdrop-filter: blur()`, `1px` semi-transparent white border, 5-layer floating hierarchy, vibrant gradient + abstract shapes backdrop, and wide-spread soft shadows.
 - [ ] **Tokens only:** Every `var(--...)` in `public/css/nusaserver.css` resolves cleanly in `:root` and `[data-theme="slate"]`.
 - [ ] **Contrast AA:** Text contrast is `>= 4.5:1` over worst-case colorful orbs in both `Aurora Light` and `Aurora Dark`.
 - [ ] **Single-blur rule:** Only Layer-1, Layer-2, and Layer-4 containers declare `backdrop-filter`.

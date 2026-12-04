@@ -70,7 +70,7 @@ function contrastRatio(rgb1, rgb2) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t) => {
+test('Glassmorphism Theme Verification Suite (Aurora + WCAG 2.2 AA)', async (t) => {
   const css = fs.readFileSync(CSS_PATH, 'utf8').replace(/\r\n/g, '\n');
   const rootBlock = extractBlock(css, ':root {');
   const darkBlock = extractBlock(css, '[data-theme="slate"] {');
@@ -100,7 +100,7 @@ test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t
     assert.deepEqual(strayHex, [], `Found raw hex color literals outside token definitions: ${strayHex.join(', ')}`);
   });
 
-  await t.test('2. Trait 1 (AGENT.md): Translucent glass + backdrop-filter blur & fallback', () => {
+  await t.test('2. Trait 1: Translucent glass + backdrop-filter blur & fallback', () => {
     assert.ok(css.includes('backdrop-filter: blur(var(--glass-blur))'), 'Missing standard backdrop-filter blur');
     assert.ok(css.includes('-webkit-backdrop-filter: blur(var(--glass-blur))'), 'Missing Safari/WebKit backdrop-filter blur');
     assert.ok(css.includes('@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))'), 'Missing graceful fallback');
@@ -115,7 +115,7 @@ test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t
     }
   });
 
-  await t.test('3. Trait 2 (AGENT.md): Subtle 1px semi-transparent white border without muddy outer dark ring', () => {
+  await t.test('3. Trait 2: Subtle 1px semi-transparent white border without muddy outer dark ring', () => {
     for (const [mode, tokens] of [['Aurora Light', rootTokens], ['Aurora Dark', darkTokens]]) {
       for (const key of ['--glass-border', '--glass-border-bright', '--glass-border-inner']) {
         const m = tokens[key].match(/^rgba\(255,\s*255,\s*255,\s*([0-9.]+)\)$/);
@@ -129,7 +129,7 @@ test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t
     assert.ok(css.includes('border: 1px solid var(--glass-border);'), 'Glass containers must use 1px semi-transparent white border');
   });
 
-  await t.test('4. Trait 3 & 4 (AGENT.md): Multi-layer floating hierarchy + colorful gradient & abstract shapes', () => {
+  await t.test('4. Trait 3 & 4: Multi-layer floating hierarchy + colorful gradient & abstract shapes', () => {
     for (const cls of [
       '.glass-backdrop-scene',
       '.glass-orb-cobalt',
@@ -160,7 +160,7 @@ test('Glassmorphism Theme Verification Suite (AGENT.md + WCAG 2.2 AA)', async (t
     assert.ok(filterTabBlock.includes('white-space: nowrap;') && filterTabBlock.includes('flex-shrink: 0;'), '.filter-tab must stay single-line without vertical text crushing');
   });
 
-  await t.test('5. Trait 5 (AGENT.md): Wide-spread soft floating shadows (positive spread, wide blur)', () => {
+  await t.test('5. Trait 5: Wide-spread soft floating shadows (positive spread, wide blur)', () => {
     const shadowKeys = ['--shadow-glass', '--shadow-glass-shell', '--shadow-glass-hover', '--shadow-glass-sm', '--shadow-inner-float', '--shadow-lg'];
     for (const [mode, tokens] of [['Aurora Light', rootTokens], ['Aurora Dark', darkTokens]]) {
       for (const key of shadowKeys) {
