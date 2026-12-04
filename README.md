@@ -77,35 +77,36 @@ NusaServer secara otomatis mendeteksi lingkungan host (`config/platform.js`) dan
 ### Diagram Arsitektur
 
 ```mermaid
-flowchart TB
-    Client["Browser Web UI — Aurora Glassmorphism (EJS · Chart.js · xterm.js)"]
-    TgUser["Admin / Pengguna Telegram (MTProto 2.0 & HTTP Bot API)"]
+graph TB
+    Client["Browser Web UI - Aurora Glassmorphism"]
+    TgUser["Admin dan Pengguna Telegram"]
 
-    subgraph Core["NusaServer Core (server.js — Node.js >= 22.5)"]
-        Express["Express 5 HTTP Server — Auth Session · REST API · EJS Views"]
-        SocketIO["Socket.IO Hub — Metrics 2s · Logs 500ms · Terminal · Tunnels · Telegram"]
-        Controllers["Controllers & Validation Middleware"]
-        Services["Core Services — Instance · PM2 · FileSandbox · Terminal · Monitor · Tunnel · Host"]
-        TgEngine["Telegram Engine — MTProto 2.0 Layer 225 · Bot API · Rules · Alerts"]
+    subgraph Core["NusaServer Core - Node.js 22.5+"]
+        Express["Express 5 HTTP Server - Auth, REST API, EJS"]
+        SocketIO["Socket.IO Hub - Metrics 2s, Logs, Terminal, Tunnels"]
+        Controllers["Controllers dan Validation Middleware"]
+        Services["Core Services - Instance, PM2, Files, Terminal, Monitor, Tunnel"]
+        TgEngine["Telegram Engine - MTProto 2.0 Layer 225, Bot API, Rules, Alerts"]
     end
 
-    subgraph Runtime["Penyimpanan & Runtime Host"]
-        SQLite[("SQLite WAL — data/nusaserver.db (11 Tabel)")]
-        PM2["PM2 Daemon (nusa-*)"]
-        Sandbox["Workspace Terisolasi (instances/)"]
-        HostOS["Host OS (Termux PRoot · Linux · Windows ConPTY)"]
-        Tunnels["Tunnel Binary (cloudflared · ngrok)"]
+    subgraph Runtime["Penyimpanan dan Runtime Host"]
+        SQLite[("SQLite WAL - data/nusaserver.db - 11 Tabel")]
+        PM2["PM2 Daemon - Proses Instance"]
+        Sandbox["Workspace Terisolasi - Direktori instances"]
+        HostOS["Host OS - Termux PRoot, Linux, Windows ConPTY"]
+        Tunnels["Tunnel Binary - cloudflared dan ngrok"]
     end
 
-    Client <-->|"HTTP + Cookie Session"| Express
-    Client <-->|"WebSocket (Authenticated)"| SocketIO
-    TgUser <-->|"TCP / Obfuscated2 / HTTPS / Webhook"| TgEngine
+    Client -->|HTTP dan Cookie Session| Express
+    Client -->|WebSocket Terautentikasi| SocketIO
+    TgUser -->|MTProto 2.0, Bot API, Webhook| TgEngine
 
     Express --> Controllers
     SocketIO --> Services
     Controllers --> Services
     Controllers --> TgEngine
-    Services <--> TgEngine
+    Services --> TgEngine
+    TgEngine --> Services
 
     Services --> SQLite
     TgEngine --> SQLite
